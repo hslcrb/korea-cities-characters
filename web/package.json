@@ -1,0 +1,11 @@
+{
+  "name": "korea-cities-character-viewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/viewer.js --bundle --minify --format=esm --outfile=app.js"
+  },
+  "dependencies": {"three":"0.185.0"},
+  "devDependencies": {"esbuild":"0.28.2"}
+}
