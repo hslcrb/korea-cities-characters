@@ -2,8 +2,3 @@ build/
 __pycache__/
 *.blend1
 private-output/
-
-node_modules/
-web/app.js
-artifacts/
-*.glb
