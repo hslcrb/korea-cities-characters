@@ -7,6 +7,10 @@
 - 수원시 **수원이**: 공식 정면과 방향별 비례에서 읽히는 특징을 연구했습니다. [자료와 개발기](docs/suwoni-study.ko.md)
 - 고양시 **고양고양이**: 공식 3D 이미지의 앉은 포즈, 이마 무늬와 꼬리 리본을 연구했습니다. [자료와 개발기](docs/goyang-goyangi-study.ko.md)
 
+## 웹 3D 뷰어
+
+[krcitychars.rhee.life](https://krcitychars.rhee.life)에서 수원 또는 고양을 고른 뒤 회전·확대할 수 있습니다. 기본 예제 외의 GLB는 해당 도시에서 **GLB 열기**로 기기에서 선택합니다. [정적 배포 및 검증 기록](docs/static-viewer.ko.md)
+
 ## 저장소에 있는 것
 
 - `tooling/studio.py`: Blender용 직교 카메라, 면 조명, 렌더 환경 도구.
