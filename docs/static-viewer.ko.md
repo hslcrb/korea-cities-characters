@@ -15,7 +15,7 @@
 | 수원이 | 2,146,488 B | 20 |
 | 고양고양이 | 1,244,296 B | 42 |
 
-공개 서버의 자동 미리보기는 독립 제작한 기본 토러스 매듭 예제입니다. 두 도시 캐릭터의 GLB는 공개 배포물에 포함하지 않습니다. [수원시 이용 조건](https://www.suwon.go.kr/sw-www/www05/www05-03/www05-03-06/www05-03-06-02.jsp)과 [고양시 이용 조건](https://www.goyang.go.kr/www/www05/www05_3/www05_3_3/www05_3_3_tab2.jsp)이 서로 다르지만, 모두 변경 금지를 표시합니다. 캐릭터 파일을 기기에서 선택하면 메모리에서만 읽고 업로드하지 않습니다. 선택은 열린 탭에만 유지됩니다. 12 MiB보다 큰 파일, 깨진 GLB 헤더, 별도 URL을 참조하는 버퍼·이미지는 거부합니다.
+공개 서버는 두 도시 캐릭터의 GLB를 `web/models/`에서 자동으로 불러옵니다. 수원 화면은 `./models/suwon.glb`, 고양 화면은 `./models/goyang.glb`를 fetch해 파싱한 뒤 화면에 맞게 크기를 정규화해 그립니다. 자동 로드 파일이 없거나 파싱에 실패하면 예전처럼 독립 제작한 기본 토러스 매듭 예제를 보여 주고, **GLB 열기**로 기기에서 고른 파일을 다시 시도할 수 있습니다. [수원시 이용 조건](https://www.suwon.go.kr/sw-www/www05/www05-03/www05-03-06/www05-03-06-02.jsp)과 [고양시 이용 조건](https://www.goyang.go.kr/www/www05/www05_3/www05_3_3/www05_3_3_tab2.jsp)이 서로 다르지만, 모두 변경 금지를 표시합니다. 저장소의 GLB는 그 조건을 확인한 상태에서 공개 자료를 관찰해 직접 모델링한 결과이며, 공식 배포 파일의 사본이 아닙니다. 캐릭터 파일을 기기에서 선택하면 메모리에서만 읽고 업로드하지 않습니다. 선택은 열린 탭에만 유지됩니다. 12 MiB보다 큰 파일, 깨진 GLB 헤더, 별도 URL을 참조하는 버퍼·이미지는 거부합니다.
 
 ## 렌더와 테스트
 
@@ -31,4 +31,4 @@ npm install
 npm run build
 ```
 
-빌드 후에는 `index.html`, `style.css`, `app.js`만 정적 호스팅하면 됩니다. 라이브 배포는 GitHub에서 자동 빌드되는 구성이 아니라, 동일한 공개 뷰어 코드의 정적 빌드를 배포한 것입니다. 요청한 주소는 [krcitychars.rhee.life](https://krcitychars.rhee.life)입니다. API·서버 렌더·데이터베이스는 없습니다. Three.js는 MIT 라이선스를 따릅니다.
+빌드 후에는 `index.html`, `style.css`, `app.js`와 `models/` 디렉터리(`suwon.glb`, `goyang.glb`)를 그대로 정적 호스팅하면 됩니다. 라이브 배포는 GitHub에서 자동 빌드되는 구성이 아니라, 동일한 공개 뷰어 코드의 정적 빌드를 배포한 것입니다. 요청한 주소는 [krcitychars.rhee.life](https://krcitychars.rhee.life)입니다. API·서버 렌더·데이터베이스는 없습니다. Three.js는 MIT 라이선스를 따릅니다.

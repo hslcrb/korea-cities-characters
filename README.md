@@ -9,12 +9,14 @@
 
 ## 웹 3D 뷰어
 
-[krcitychars.rhee.life](https://krcitychars.rhee.life)에서 수원 또는 고양을 고른 뒤 회전·확대할 수 있습니다. 기본 예제 외의 GLB는 해당 도시에서 **GLB 열기**로 기기에서 선택합니다. [정적 배포 및 검증 기록](docs/static-viewer.ko.md)
+[krcitychars.rhee.life](https://krcitychars.rhee.life)에서 수원 또는 고양을 고르면 해당 캐릭터 GLB를 `web/models/`에서 자동으로 불러와 렌더링합니다. 다른 GLB를 보려면 그 도시 화면에서 **GLB 열기**로 기기에서 선택합니다. [정적 배포 및 검증 기록](docs/static-viewer.ko.md)
 
 ## 저장소에 있는 것
 
 - `tooling/studio.py`: Blender용 직교 카메라, 면 조명, 렌더 환경 도구.
 - `tooling/demo.py`: 독립 제작한 파란색 링으로 정면·측면·후면과 대표 시점을 검증하는 예제.
+- `web/`: 정적 3D 뷰어. `web/src/viewer.js`가 Three.js 장면과 라우팅을 맡고, `web/models/suwon.glb`·`web/models/goyang.glb`를 도시별로 자동 로드합니다.
+- `suwon.glb`, `goyang.glb`: 위 뷰어가 쓰는 캐릭터 GLB 원본. `suwoni-private-study.blend`, `goyang-goyangi-private-study.blend`: 해당 모델을 만든 블렌더 원본.
 - `docs/suwoni-study.ko.md`: 수원이 조사 출처, 블렌더 작업과 공개 범위. 공식 자료의 사본은 포함하지 않습니다.
 
 ## 직접 실행
@@ -31,4 +33,4 @@ blender -b -t 8 --python-exit-code 1 --python tooling/demo.py -- --quick
 
 새 도시를 제안할 때는 지자체 공식 페이지와 이용 조건을 먼저 남겨 주세요. 재현에 쓴 자료는 링크로 관리하고, 공개 허락이 확인된 에셋인지 기술 코드와 별도로 검토합니다.
 
-직접 작성한 코드와 문서는 [MIT](LICENSE)입니다. 지자체 캐릭터, 상표 및 외부 자료에는 이 라이선스가 적용되지 않습니다. 지자체의 공식 이미지와 이를 재현한 모델·렌더는 이 공개 저장소에 포함하지 않습니다.
+직접 작성한 코드와 문서는 [MIT](LICENSE)입니다. 지자체 캐릭터, 상표 및 외부 자료에는 이 라이선스가 적용되지 않습니다. 지자체가 배포한 공식 이미지 원본은 이 공개 저장소에 포함하지 않으며, 저장소의 GLB는 공개된 공식 자료를 관찰해 직접 모델링한 결과입니다.

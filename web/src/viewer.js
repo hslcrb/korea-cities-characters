@@ -70,6 +70,15 @@ async function loadBlob(blob, id, request){
   present(gltf.scene);state.value='';canvas.dataset.model='loaded';
  }catch{if(request===epoch) state.value='이 GLB를 열 수 없어요. 12MB 이하의 단일 GLB를 선택하세요.';}
 }
+async function builtin(id,request){
+ try{
+  const res=await fetch(`./models/${id}.glb`,{cache:'no-cache'});
+  if(!res.ok)return false;const blob=await res.blob();
+  if(request!==epoch||current!==id)return false;
+  state.value='불러오는 중';await loadBlob(blob,id,request);
+  return request===epoch&&current===id&&canvas.dataset.model==='loaded';
+ }catch{return false;}
+}
 async function route(){
  const id=location.hash.slice(1),city=Object.hasOwn(cities,id)?cities[id]:null, request=++epoch;
  by('cities').hidden=Boolean(city);by('studio').hidden=!city;
@@ -78,6 +87,9 @@ async function route(){
  try{init();}catch{state.value='이 브라우저에서 WebGL을 열 수 없어요.';return;}
  clear();palette();size();
  if(files.has(id)){state.value='불러오는 중';await loadBlob(files.get(id),id,request);return;}
+ state.value='불러오는 중';
+ if(await builtin(id,request))return;
+ if(request!==epoch||current!==id)return;
  state.value='예제 · 캐릭터는 GLB 열기';subject=sample();scene.add(subject);reset();render();
 }
 function choose(p){if(!p||!current||!renderer)return;if(!/\.glb$/i.test(p.name)||p.size>cap){state.value='12MB 이하의 GLB를 선택하세요.';return;}files.set(current,p);state.value='불러오는 중';void loadBlob(p,current,++epoch);}
