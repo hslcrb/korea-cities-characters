@@ -9,7 +9,7 @@
 
 ## 웹 3D 뷰어
 
-[krcitychars.rhee.life](https://krcitychars.rhee.life)에서 수원 또는 고양을 고르면 해당 캐릭터 GLB를 `web/models/`에서 자동으로 불러와 렌더링합니다. 다른 GLB를 보려면 그 도시 화면에서 **GLB 열기**로 기기에서 선택합니다. [정적 배포 및 검증 기록](docs/static-viewer.ko.md)
+[krcitychars.rhee.life](https://krcitychars.rhee.life)에서 수원 또는 고양을 고르면 해당 캐릭터 GLB를 `web/models/`에서 자동으로 불러와 렌더링합니다. 다른 GLB를 보려면 그 도시 화면에서 **GLB 열기**로 기기에서 선택합니다. 배포는 Cloudflare Pages 프로젝트 `krcitychars`가 이 리포의 `main` 브랜치를 바라보고 있어, `main`에 푸시하면 자동으로 빌드·배포됩니다. [정적 배포 및 검증 기록](docs/static-viewer.ko.md)
 
 ## 저장소에 있는 것
 

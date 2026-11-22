@@ -31,4 +31,4 @@ npm install
 npm run build
 ```
 
-빌드 후에는 `index.html`, `style.css`, `app.js`와 `models/` 디렉터리(`suwon.glb`, `goyang.glb`)를 그대로 정적 호스팅하면 됩니다. 라이브 배포는 GitHub에서 자동 빌드되는 구성이 아니라, 동일한 공개 뷰어 코드의 정적 빌드를 배포한 것입니다. 요청한 주소는 [krcitychars.rhee.life](https://krcitychars.rhee.life)입니다. API·서버 렌더·데이터베이스는 없습니다. Three.js는 MIT 라이선스를 따릅니다.
+빌드 후에는 `index.html`, `style.css`, `app.js`와 `models/` 디렉터리(`suwon.glb`, `goyang.glb`)를 그대로 정적 호스팅하면 됩니다. 라이브 배포는 Cloudflare Pages 프로젝트 `krcitychars`가 이 리포지토리의 `main` 브랜치와 연결되어 자동으로 빌드·배포합니다. GitHub Actions는 쓰지 않습니다. Pages 빌드 설정은 빌드 명령 `cd web && npm install && npm run build && rm -rf dist && mkdir dist && cp index.html style.css app.js dist && cp -r models dist`, 빌드 출력 디렉터리 `web/dist`입니다. 프로덕션 분기는 `main`이고, `main`에 푸시할 때마다 새 배포가 만들어집니다. 요청한 주소는 [krcitychars.rhee.life](https://krcitychars.rhee.life)이며, 이 호스트의 DNS `CNAME`은 `krcitychars.pages.dev`를 가리킵니다. API·서버 렌더·데이터베이스는 없습니다. Three.js는 MIT 라이선스를 따릅니다.
