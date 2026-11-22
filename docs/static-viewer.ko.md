@@ -32,3 +32,10 @@ npm run build
 ```
 
 빌드 후에는 `index.html`, `style.css`, `app.js`와 `models/` 디렉터리(`suwon.glb`, `goyang.glb`)를 그대로 정적 호스팅하면 됩니다. 라이브 배포는 Cloudflare Pages 프로젝트 `krcitychars`가 이 리포지토리의 `main` 브랜치와 연결되어 자동으로 빌드·배포합니다. GitHub Actions는 쓰지 않습니다. Pages 빌드 설정은 빌드 명령 `cd web && npm install && npm run build && rm -rf dist && mkdir dist && cp index.html style.css app.js dist && cp -r models dist`, 빌드 출력 디렉터리 `web/dist`입니다. 프로덕션 분기는 `main`이고, `main`에 푸시할 때마다 새 배포가 만들어집니다. 요청한 주소는 [krcitychars.rhee.life](https://krcitychars.rhee.life)이며, 이 호스트의 DNS `CNAME`은 `krcitychars.pages.dev`를 가리킵니다. API·서버 렌더·데이터베이스는 없습니다. Three.js는 MIT 라이선스를 따릅니다.
+
+
+## 감정 모션 UI (2026-11-22 추가)
+
+- GLB 안에 `Idle`~`Surprised` 애니메이션 클립이 있으면 캔버스 아래에 기본·기쁨·인사·수줍·놀람 버튼이 나타나고, `THREE.AnimationMixer`가 기본 모션을 자동 재생합니다.
+- 버튼을 누르면 `fadeIn`/`fadeOut`(0.28초)으로 부드럽게 전환됩니다.
+- 모션이 없는 외부 GLB를 열면 버튼 행이 숨고, 프레임 루프 대신 기존의 요청 시 렌더링(절전) 방식을 유지합니다. 모션이 있는 모델이 화면에 있을 때만 프레임 루프가 돌아갑니다.

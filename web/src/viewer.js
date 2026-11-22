@@ -7,13 +7,29 @@ const cities={
   suwon:{name:'수원 · 수원이',light:0xc4c5a1,dark:0x353c31,base:0xa4b691,ref:'https://www.suwon.go.kr/sw-www/www05/www05-03/www05-03-06/www05-03-06-02.jsp'},
   goyang:{name:'고양 · 고양고양이',light:0xc2bacd,dark:0x3b3648,base:0xb6a8c8,ref:'https://www.goyang.go.kr/www/www05/www05_3/www05_3_3/www05_3_3_tab2.jsp'},
 };
+// 감정 모션 클립 이름과 화면 문구. GLB 안에 같은 이름의 애니메이션이 있을 때만 버튼이 나타난다.
+const motions=[
+  {clip:'Idle',label:'기본'},
+  {clip:'Happy',label:'기쁨'},
+  {clip:'Wave',label:'인사'},
+  {clip:'Shy',label:'수줍'},
+  {clip:'Surprised',label:'놀람'},
+];
 const by=id=>document.getElementById(id);
-const canvas=by('viewport'), file=by('file'), state=by('state');
+const canvas=by('viewport'), file=by('file'), state=by('state'), motionsBar=by('motions');
 const dark=matchMedia('(prefers-color-scheme: dark)');
 let renderer,scene,camera,controls,plate,floor,subject,observer,current,epoch=0,queued=false;
+let mixer=null,activeAction=null,motionButtons=[],looping=false;
 const files=new Map();
 const defaultCamera=[4.1,2.65,6.3];
 function render(){if(!renderer||canvas.hidden||by('studio').hidden||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(renderer&&!by('studio').hidden)renderer.render(scene,camera);});}
+function tick(){
+ if(!renderer||canvas.hidden||by('studio').hidden||!mixer){looping=false;return;}
+ requestAnimationFrame(tick);
+ mixer.update(1/60);
+ renderer.render(scene,camera);
+}
+function wake(){if(!looping&&mixer){looping=true;requestAnimationFrame(tick);}}
 function size(){if(!renderer)return;const {width,height}=canvas.getBoundingClientRect();if(width<1||height<1)return;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();render();}
 function reset(){if(!controls)return;camera.position.set(...defaultCamera);controls.target.set(0,1.25,0);controls.update();render();}
 function bulb(color,intensity,pos){const lamp=new T.DirectionalLight(color,intensity);lamp.position.set(...pos);scene.add(lamp);return lamp;}
@@ -38,19 +54,62 @@ function palette(){
  plate.material.color.set(c.base).multiplyScalar(dark.matches?.62:1);render();
 }
 function dispose(o){o.traverse(x=>{x.geometry?.dispose();if(x.material){for(const m of [x.material].flat()){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}}});}
-function clear(){if(subject){scene.remove(subject);dispose(subject);subject=null;}}
+function clear(){
+ if(mixer){mixer.stopAllAction();mixer=null;}
+ activeAction=null;looping=false;setMotionButtons([]);
+ if(subject){scene.remove(subject);dispose(subject);subject=null;}
+}
 function sample(){
  const group=new T.Group(),ring=new T.Mesh(new T.TorusKnotGeometry(.63,.19,144,16,2,3),new T.MeshStandardMaterial({color:0x3456bb,roughness:.39,metalness:.08}));
  ring.castShadow=true;ring.receiveShadow=true;ring.position.y=1.16;ring.rotation.set(.35,-.2,.55);group.add(ring);return group;
 }
-function present(o){
+function present(o,animations){
  clear();const group=new T.Group(),box=new T.Box3().setFromObject(o),d=box.getSize(new T.Vector3()),p=box.getCenter(new T.Vector3());
  const span=Math.max(d.y,d.x*.82,d.z*.82);
  if(!Number.isFinite(span)||span<=0)throw Error('size');
  const s=2.66/span;
  o.position.addScaledVector(new T.Vector3(p.x,box.min.y,p.z),-1);group.scale.setScalar(s);group.add(o);
  o.traverse(x=>{if(x.isMesh){x.castShadow=true;x.receiveShadow=true;}});
- subject=group;scene.add(group);reset();render();
+ subject=group;scene.add(group);reset();
+ const clips=Array.isArray(animations)?animations:[];
+ if(clips.length){
+  mixer=new T.AnimationMixer(o);
+  const idle=clips.find(c=>c.name==='Idle');
+  activeAction=idle?mixer.clipAction(idle):null;
+  if(activeAction)activeAction.play();
+  setMotionButtons(clips);
+  wake();
+ }else{
+  setMotionButtons([]);
+ }
+ render();
+}
+function setMotionButtons(clips){
+ for(const b of motionButtons)b.remove();
+ motionButtons=[];
+ if(!mixer||!clips.length){motionsBar.hidden=true;return;}
+ for(const m of motions){
+  const clip=clips.find(c=>c.name===m.clip);
+  if(!clip)continue;
+  const b=document.createElement('button');
+  b.type='button';b.textContent=m.label;b.dataset.clip=clip.name;
+  motionsBar.append(b);motionButtons.push(b);
+  b.addEventListener('click',()=>playMotion(clip));
+ }
+ motionsBar.hidden=motionButtons.length===0;
+ if(activeAction)markActive(activeAction.getClip().name);
+}
+function markActive(name){
+ for(const b of motionButtons)b.setAttribute('aria-pressed',b.dataset.clip===name?'true':'false');
+}
+function playMotion(clip){
+ if(!mixer)return;
+ const next=mixer.clipAction(clip);
+ if(!next||activeAction===next)return;
+ next.reset().fadeIn(.28).play();
+ if(activeAction)activeAction.fadeOut(.28);
+ activeAction=next;markActive(clip.name);
+ wake();
 }
 const cap=12*1024*1024;
 export function validateGlb(bytes){
@@ -67,7 +126,8 @@ async function loadBlob(blob, id, request){
   if(blob.size>cap)throw Error('size');const buf=await blob.arrayBuffer();validateGlb(buf);
   const gltf=await new GLTFLoader().parseAsync(buf,'');
   if(request!==epoch||current!==id){dispose(gltf.scene);return;}
-  present(gltf.scene);state.value='';canvas.dataset.model='loaded';
+  present(gltf.scene,gltf.animations);
+  canvas.dataset.model='loaded';state.value='';
  }catch{if(request===epoch) state.value='이 GLB를 열 수 없어요. 12MB 이하의 단일 GLB를 선택하세요.';}
 }
 async function builtin(id,request){

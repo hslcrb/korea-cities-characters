@@ -9,11 +9,11 @@
 
 ## 웹 3D 뷰어
 
-[krcitychars.rhee.life](https://krcitychars.rhee.life)에서 수원 또는 고양을 고르면 해당 캐릭터 GLB를 `web/models/`에서 자동으로 불러와 렌더링합니다. 다른 GLB를 보려면 그 도시 화면에서 **GLB 열기**로 기기에서 선택합니다. 배포는 Cloudflare Pages 프로젝트 `krcitychars`가 이 리포의 `main` 브랜치를 바라보고 있어, `main`에 푸시하면 자동으로 빌드·배포됩니다. [정적 배포 및 검증 기록](docs/static-viewer.ko.md)
+[krcitychars.rhee.life](https://krcitychars.rhee.life)에서 수원 또는 고양을 고르면 해당 캐릭터 GLB를 `web/models/`에서 자동으로 불러와 렌더링하고, 기본 숨쉬기 모션이 재생됩니다. 화면 아래의 기본·기쁨·인사·수줍·놀람 버튼으로 감정 모션을 바꿀 수 있습니다. 다른 GLB를 보려면 그 도시 화면에서 **GLB 열기**로 기기에서 선택합니다. 배포는 Cloudflare Pages 프로젝트 `krcitychars`가 이 리포의 `main` 브랜치를 바라보고 있어, `main`에 푸시하면 자동으로 빌드·배포됩니다. [정적 배포 및 검증 기록](docs/static-viewer.ko.md)
 
 ## 저장소에 있는 것
 
-- `tooling/studio.py`: Blender용 직교 카메라, 면 조명, 렌더 환경 도구.
+- `tooling/character_lib.py`·`tooling/build-suwoni.py`·`tooling/build-goyangi.py`: 두 캐릭터를 프리미티브에서부터 재구성하고 리깅·감정 모션까지 만드는 Blender 스크립트. `tooling/check-render.py`: 방향별·모션 중간 프레임 검수 렌더.
 - `tooling/demo.py`: 독립 제작한 파란색 링으로 정면·측면·후면과 대표 시점을 검증하는 예제.
 - `web/`: 정적 3D 뷰어. `web/src/viewer.js`가 Three.js 장면과 라우팅을 맡고, `web/models/suwon.glb`·`web/models/goyang.glb`를 도시별로 자동 로드합니다.
 - `suwon.glb`, `goyang.glb`: 위 뷰어가 쓰는 캐릭터 GLB 원본. `suwoni-private-study.blend`, `goyang-goyangi-private-study.blend`: 해당 모델을 만든 블렌더 원본.
@@ -21,7 +21,7 @@
 
 ## 직접 실행
 
-Blender 4.3.2 기준. 별도 패키지나 네트워크 연결 없이 실행합니다.
+Blender 4.2 LTS 기준. 별도 패키지나 네트워크 연결 없이 실행합니다.
 
 ```sh
 blender -b -t 8 --python-exit-code 1 --python tooling/demo.py -- --quick
