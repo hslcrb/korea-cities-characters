@@ -1,36 +1,142 @@
 # Korea Cities Characters
 
-우리 동네의 캐릭터를 관찰하고, 형태를 입체로 읽는 **비공식 팬 프로젝트**입니다. 지방자치단체의 공식 자산 배포처가 아닙니다.
+우리 동네의 캐릭터를 관찰하고, 형태를 입체로 읽는 **비공식 팬 프로젝트**입니다. 지방자치단체의 공식 자산 배포처가 아닙니다. 공식 이미지는 텍스처로 넣지 않았고, 공개된 정면과 측면, 매뉴얼의 비례를 보고 Blender에서 프리미티브로 다시 만들었습니다.
 
-## 도시별 제작기
+- 라이브 3D 뷰어: [krcitychars.rhee.life](https://krcitychars.rhee.life)
+- 수원이: [자료와 제작기](docs/suwoni-study.ko.md)
+- 고양고양이: [자료와 제작기](docs/goyang-goyangi-study.ko.md)
+- 정적 뷰어와 배포: [docs/static-viewer.ko.md](docs/static-viewer.ko.md)
+- 전체 개발기: [docs/DEVLOG.md](docs/DEVLOG.md)
 
-- 수원시 **수원이**: 공식 정면과 방향별 비례에서 읽히는 특징을 연구했습니다. [자료와 개발기](docs/suwoni-study.ko.md)
-- 고양시 **고양고양이**: 공식 3D 이미지의 앉은 포즈, 이마 무늬와 꼬리 리본을 연구했습니다. [자료와 개발기](docs/goyang-goyangi-study.ko.md)
+## 무엇을 볼 수 있나
 
-## 웹 3D 뷰어
+목록에서 수원 또는 고양을 고르면 해당 도시의 GLB를 `web/models/`에서 자동으로 불러와 받침대 위에 세우고, 기본 숨쉬기 모션을 재생합니다. 화면 아래 버튼으로 감정 모션을 바꿉니다.
 
-[krcitychars.rhee.life](https://krcitychars.rhee.life)에서 수원 또는 고양을 고르면 해당 캐릭터 GLB를 `web/models/`에서 자동으로 불러와 렌더링하고, 기본 숨쉬기 모션이 재생됩니다. 화면 아래의 기본·기쁨·인사·수줍·놀람 버튼으로 감정 모션을 바꿀 수 있습니다. 다른 GLB를 보려면 그 도시 화면에서 **GLB 열기**로 기기에서 선택합니다. 배포는 Cloudflare Pages 프로젝트 `krcitychars`가 이 리포의 `main` 브랜치를 바라보고 있어, `main`에 푸시하면 자동으로 빌드·배포됩니다. [정적 배포 및 검증 기록](docs/static-viewer.ko.md)
+| 버튼 | 클립 | 동작 |
+| --- | --- | --- |
+| 기본 | `Idle` | 숨쉬기, 고개와 꼬리의 작은 움직임 |
+| 기쁨 | `Happy` | 폴짝 뛰며 팔이나 꼬리를 흔듦 |
+| 인사 | `Wave` | 한 팔 또는 앞발을 들어 흔듦 |
+| 수줍 | `Shy` | 움츠리며 고개를 숙임 |
+| 놀람 | `Surprised` | 반짝 뜨며 뒤로 젖힘 |
+
+모션은 `THREE.AnimationMixer`로 재생되고, 버튼을 누르면 0.28초 `fadeIn`/`fadeOut`으로 전환됩니다. GLB 안에 같은 이름의 클립이 없으면 해당 버튼은 나타나지 않고, 모션이 하나도 없는 외부 GLB를 열면 버튼 줄 전체가 숨겨집니다.
+
+### 조작
+
+- 마우스 드래그와 터치로 회전, 휠과 핀치로 확대와 축소
+- 캔버스에 포커스를 주면 방향키, `+`, `-`, `Home`
+- `초기 시점` 버튼으로 카메라 복귀
+- `GLB 열기` 또는 캔버스에 파일을 떨어뜨려 기기의 GLB 열기
+- `#suwon`, `#goyang` 해시로 바로 진입, 브라우저 뒤로 가기 지원
+- 운영체제의 라이트·다크 설정에 배경과 조명 색이 자동으로 맞춰짐
+
+## 두 캐릭터
+
+| | 수원이 | 고양고양이 |
+| --- | --- | --- |
+| 도시 | 수원시 | 고양특례시 |
+| 기준 자료 | 2025 리뉴얼 매뉴얼 BS01 기본형, BS02 정·측면 그리드, BS03 다방향 비례 | 공식 3D 이미지의 앉은 자세와 정면·사선 |
+| 공식 자료 이용 조건 | 공공누리 제4유형 (출처 표시, 상업적 이용 금지, 변경 금지) | 공공누리 제3유형 (출처 표시, 상업적 이용 금지, 변경 금지) |
+| 형태 | 큰 머리, 눈 위 볼륨, 크림색 주둥이, 웃는 입과 볼, 통통한 손가락 3과 발가락 3 | 넓은 아래턱과 볼살, 이마 검정 두 줄, 등 줄무늬 3, 발바닥 젤리 패드 8 |
+| 리깅 | 9본 (hips, spine, head, 양팔, 양손, 양다리) | 9본 (hips, spine, head, 양다리, 양앞발, 꼬리 2) |
+| 감정 모션 | 5클립, 30fps, 베지어 키 | 5클립, 30fps, 베지어 키 |
+| GLB | 6,501,292 B, 메시 3, 노드 13, 애니메이션 5 | 3,962,436 B, 메시 5, 노드 15, 애니메이션 5 |
+
+두 모델은 Blender 4.2.1 LTS 헤드리스에서 `tooling/`의 스크립트로 다시 만들었습니다. 공식 이미지 파일이나 공식 배포 GLB를 포함하지 않으며, 관찰로 읽은 비례와 색을 코드로 재구성했습니다.
 
 ## 저장소에 있는 것
 
-- `tooling/character_lib.py`·`tooling/build-suwoni.py`·`tooling/build-goyangi.py`: 두 캐릭터를 프리미티브에서부터 재구성하고 리깅·감정 모션까지 만드는 Blender 스크립트. `tooling/check-render.py`: 방향별·모션 중간 프레임 검수 렌더.
-- `tooling/demo.py`: 독립 제작한 파란색 링으로 정면·측면·후면과 대표 시점을 검증하는 예제.
-- `web/`: 정적 3D 뷰어. `web/src/viewer.js`가 Three.js 장면과 라우팅을 맡고, `web/models/suwon.glb`·`web/models/goyang.glb`를 도시별로 자동 로드합니다.
-- `suwon.glb`, `goyang.glb`: 위 뷰어가 쓰는 캐릭터 GLB 원본. `suwoni-private-study.blend`, `goyang-goyangi-private-study.blend`: 해당 모델을 만든 블렌더 원본.
-- `docs/suwoni-study.ko.md`: 수원이 조사 출처, 블렌더 작업과 공개 범위. 공식 자료의 사본은 포함하지 않습니다.
+```text
+tooling/character_lib.py     프리미티브 합치기, 표면 디컬, 리깅, 포즈, GLB 내보내기 공용 라이브러리
+tooling/build-suwoni.py      수원이 재구성과 리깅, 감정 모션 5종
+tooling/build-goyangi.py     고양고양이 재구성과 리깅, 감정 모션 5종
+tooling/check-render.py      정면, 사선, 측면, 후면과 모션 중간 프레임 검수 렌더
+tooling/studio.py            카메라와 조명이 있는 검수 스튜디오
+tooling/demo.py              프리미티브만 쓰는 독립 예제 (파란 토러스 매듭)
+web/src/viewer.js            Three.js 장면, 라우팅, 모션 UI, GLB 검증
+web/src/software.js          WebGL을 못 쓸 때의 Canvas 2D 소프트웨어 렌더러
+web/models/suwon.glb         뷰어가 자동으로 불러오는 수원이
+web/models/goyang.glb        뷰어가 자동으로 불러오는 고양고양이
+suwon.glb, goyang.glb        같은 모델의 루트 원본
+suwoni-private-study.blend   수원이 Blender 원본
+goyang-goyangi-private-study.blend  고양고양이 Blender 원본
+docs/                        캐릭터별 제작기와 뷰어 문서, 개발기
+```
 
-## 직접 실행
+`private-output/`은 검수용 렌더와 라이브 스크린샷을 두는 로컬 폴더이며 저장소에 포함하지 않습니다.
 
-Blender 4.2 LTS 기준. 별도 패키지나 네트워크 연결 없이 실행합니다.
+## 모델 다시 만들기
+
+Blender 4.2 LTS 기준입니다. 네트워크 연결이나 추가 애드온 없이 실행합니다.
+
+```sh
+blender -b --python tooling/build-suwoni.py -- suwoni-private-study.blend suwon.glb
+blender -b --python tooling/build-goyangi.py -- goyang-goyangi-private-study.blend goyang.glb
+```
+
+검수 렌더:
+
+```sh
+blender -b --python tooling/check-render.py -- suwoni-private-study.blend <출력 폴더>
+```
+
+`check-render.py`는 정면, 사선, 측면, 후면과 각 모션의 중간 프레임을 렌더합니다. 팔이 머리로 들어가거나 표면이 찢어지는 문제는 이 렌더를 눈으로 보면서 잡았습니다.
+
+프리미티브 예제:
 
 ```sh
 blender -b -t 8 --python-exit-code 1 --python tooling/demo.py -- --quick
 ```
 
-`build/studio-demo/`에 열어서 편집할 수 있는 블렌더 파일과 PNG 4장이 생깁니다. `--quick`을 빼면 720px로 렌더링합니다. `--output` 뒤에 경로를 지정할 수도 있습니다.
+`build/studio-demo/`에 열어서 편집할 수 있는 블렌더 파일과 PNG 4장이 생깁니다. `--quick`을 빼면 720px로 렌더링합니다.
+
+## 웹 뷰어 빌드
+
+```sh
+cd web
+npm install
+npm run build
+```
+
+esbuild가 `web/src/viewer.js`를 `web/app.js`로 묶습니다. 결과물은 `index.html`, `style.css`, `app.js`, `models/`이고, 이 네 가지를 그대로 정적 호스팅하면 됩니다. 빌드 스크립트는 `esbuild src/viewer.js --bundle --minify --format=esm --outfile=app.js`입니다.
+
+현재 번들은 650,323바이트이고, 라이브 `https://krcitychars.rhee.life/app.js`와 SHA-256이 같습니다.
+
+## 배포
+
+Cloudflare Pages 프로젝트 `krcitychars`가 이 저장소의 `main` 브랜치를 바라보고 있습니다. GitHub Actions는 쓰지 않고 Cloudflare의 Git 연동이 직접 빌드합니다.
+
+| 항목 | 값 |
+| --- | --- |
+| 프로젝트 | `krcitychars` (`https://krcitychars.pages.dev`) |
+| 저장소와 분기 | `hslcrb/korea-cities-characters`, `main` |
+| 프레임워크 | 없음 |
+| 빌드 명령 | `cd web && npm install && npm run build && rm -rf dist && mkdir dist && cp index.html style.css app.js dist && cp -r models dist` |
+| 출력 디렉터리 | `web/dist` |
+| 사용자 도메인 | `krcitychars.rhee.life`, DNS `CNAME`이 `krcitychars.pages.dev`를 가리킴 |
+
+`main`에 푸시하면 새 배포가 만들어집니다. 저장소 루트의 `README.md`와 `docs/`는 빌드 출력에 들어가지 않으므로 문서 변경이 사이트 동작에 영향을 주지 않습니다. `index.html`의 스크립트 주소에는 캐시 갱신용 `?v=2`가 붙어 있습니다.
+
+## 검증
+
+- 두 GLB를 Three.js `GLTFLoader`로 파싱해 메시, 노드, 스킨, 애니메이션 5클립을 확인했습니다. 외부 URI를 참조하는 버퍼나 이미지는 없습니다.
+- 라이브 `/`는 200, `/app.js`는 200에 650,323바이트, `/models/suwon.glb`와 `/models/goyang.glb`는 `model/gltf-binary`로 200입니다.
+- 라이브 화면에서 `#suwon`과 `#goyang`이 각각 모델을 불러오고, 인사와 기쁨 버튼으로 모션이 전환되는 것을 스크린샷으로 확인했습니다.
+- GLB SHA-256: 수원이 `13687d47ea05587d4cb541c8a10fbf3cae57d04393b525b030e1850a79f60a62`, 고양고양이 `62ed6fb7b3f6cec43de1d5b1d14dc9ac10ebe0ec74a968fd3a541abce28a4200`
+
+## 알려진 한계
+
+- 팔꿈치와 무릎 중간 본이 없어, 팔을 크게 올리면 표면이 조금 구겨지거나 머리 뒤로 가려집니다. 그래서 인사 모션의 각도를 낮춰 잡았습니다.
+- 모델은 공개된 2D 자료와 3D 이미지를 관찰해 만든 근사입니다. 실제 3D 깊이, 재질 광택, 공식 색의 렌더 값을 정확히 재현하지 않습니다.
+- WebGL2를 못 쓰는 브라우저에서는 Canvas 2D 소프트웨어 렌더러로 떨어집니다. 형태는 보이지만 물리 기반 재질과 그림자 품질은 낮습니다.
+- 기기에서 연 GLB는 메모리에서만 읽고 업로드하지 않으며, 새로고침하면 사라집니다.
+- Pages가 없는 경로에도 `index.html`을 200으로 돌려주기 때문에, 모델 파일이 없으면 fetch는 성공하고 파싱 단계에서 실패해 예제 토러스가 나타납니다.
 
 ## 참여와 라이선스
 
 새 도시를 제안할 때는 지자체 공식 페이지와 이용 조건을 먼저 남겨 주세요. 재현에 쓴 자료는 링크로 관리하고, 공개 허락이 확인된 에셋인지 기술 코드와 별도로 검토합니다.
 
 직접 작성한 코드와 문서는 [MIT](LICENSE)입니다. 지자체 캐릭터, 상표 및 외부 자료에는 이 라이선스가 적용되지 않습니다. 지자체가 배포한 공식 이미지 원본은 이 공개 저장소에 포함하지 않으며, 저장소의 GLB는 공개된 공식 자료를 관찰해 직접 모델링한 결과입니다.
+
+수원시 자료는 공공누리 제4유형, 고양시 자료는 공공누리 제3유형 표기를 따릅니다. 두 조건 모두 변경 금지를 포함하므로, 공식 이미지를 변형한 자산의 재배포 허락을 추정하지 않습니다. 모델·렌더의 공개 배포나 오픈소스 라이선스 적용은 별도의 사용 허락 범위가 확인된 뒤 검토합니다. [공공누리 4유형](https://www.kogl.or.kr/info/licenseType4.do), [공공누리 3유형](https://www.kogl.or.kr/info/licenseType3.do)
