@@ -7,7 +7,7 @@
 - 고양고양이: [자료와 제작기](docs/goyang-goyangi-study.ko.md)
 - 정적 뷰어와 배포: [docs/static-viewer.ko.md](docs/static-viewer.ko.md)
 - 전체 개발기: [docs/DEVLOG.md](docs/DEVLOG.md)
-- 형상 검수: [ZIP 기준 재작업](docs/20261123-archive-model-review.ko.md) · [수원이 렌더](docs/renders/suwoni-turnaround.jpg) · [고양고양이 렌더](docs/renders/goyangi-turnaround.jpg)
+- 형상 검수: [ZIP 기준 재작업](docs/20261123-archive-model-review.ko.md) · [2차 디테일 검수](docs/20261123-detail-pass.ko.md) · [수원이 렌더](docs/renders/suwoni-turnaround.jpg) · [고양고양이 렌더](docs/renders/goyangi-turnaround.jpg)
 
 ## 무엇을 볼 수 있나
 
@@ -41,7 +41,7 @@
 | 형태 | 눈두덩이 볼록하고 노란 턱이 옆으로 이어지는 머리, 긴 팔다리 | 둥근 얼굴, 흰색 점광택, 작은 W자 입, 바로 선 팔다리 |
 | 리깅 | 11본 (양쪽 아래팔 추가) | 11본 (양쪽 발 관절 추가) |
 | 감정 모션 | 5클립, 30fps, 베지어 키 | 5클립, 30fps, 베지어 키 |
-| GLB | 6,078,060 B, 메시 1, 노드 13, 애니메이션 5 | 3,764,488 B, 메시 2, 노드 14, 애니메이션 5 |
+| GLB | 6,116,224 B, 메시 1, 노드 13, 애니메이션 5 | 3,987,868 B, 메시 2, 노드 14, 애니메이션 5 |
 
 두 모델은 Blender 4.3.2 헤드리스에서 `tooling/`의 스크립트로 다시 만들었습니다. 공식 이미지 파일이나 공식 배포 GLB를 포함하지 않으며, 관찰로 읽은 비례와 색을 코드로 재구성했습니다.
 
