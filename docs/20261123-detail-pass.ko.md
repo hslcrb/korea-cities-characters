@@ -24,7 +24,7 @@
 - WebGL이 없을 때 캔버스/모션 UI를 숨기고 GLB를 요청하지 않는 기존 동작은 유지했다. 오프라인 Blender 렌더는 문서 검수용이며 웹 뷰어의 대체 렌더러가 아니다.
 - 이 모델은 비공식 후속 제작이다. 2016 수원이의 모든 각도를 담은 일치 기준 자료는 확보하지 못했으므로, 실제 깊이와 뒷모습이 공식 모델과 같다고 주장하지 않는다.
 
-검수 렌더: [수원이 네 방향](renders/suwoni-turnaround.jpg) · [고양고양이 네 방향](renders/goyangi-turnaround.jpg) · [고양고양이 발바닥](renders/goyangi-sole-detail.jpg)
+검수 렌더: [수원이 네 방향](renders/archive/20261123/03-detail-suwoni.jpg) · [고양고양이 네 방향](renders/archive/20261123/03-detail-goyangi.jpg) · [고양고양이 발바닥](renders/goyangi-sole-detail.jpg)
 
 ```sh
 npm --prefix web ci

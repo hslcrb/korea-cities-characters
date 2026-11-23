@@ -6,7 +6,7 @@
 - 수원이: [자료와 제작기](docs/suwoni-study.ko.md)
 - 고양고양이: [자료와 제작기](docs/goyang-goyangi-study.ko.md)
 - 정적 뷰어와 배포: [docs/static-viewer.ko.md](docs/static-viewer.ko.md)
-- 전체 개발기: [docs/DEVLOG.md](docs/DEVLOG.md)
+- 전체 개발기: [docs/DEVLOG.md](docs/DEVLOG.md) · [보낸 렌더의 시간순 기록](docs/DEVLOG.md#2026-11-23--채팅으로-공유한-렌더-보관)
 - 형상 검수: [ZIP 기준 재작업](docs/20261123-archive-model-review.ko.md) · [2차 디테일 검수](docs/20261123-detail-pass.ko.md) · [3차 확대 렌더·UV 개발기](docs/20261123-macro-inspection.ko.md) · [수원이 렌더](docs/renders/suwoni-turnaround.jpg) · [고양고양이 렌더](docs/renders/goyangi-turnaround.jpg)
 
 ## 무엇을 볼 수 있나
