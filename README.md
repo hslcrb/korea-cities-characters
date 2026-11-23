@@ -7,7 +7,7 @@
 - 고양고양이: [자료와 제작기](docs/goyang-goyangi-study.ko.md)
 - 정적 뷰어와 배포: [docs/static-viewer.ko.md](docs/static-viewer.ko.md)
 - 전체 개발기: [docs/DEVLOG.md](docs/DEVLOG.md)
-- 형상 검수: [ZIP 기준 재작업](docs/20261123-archive-model-review.ko.md) · [2차 디테일 검수](docs/20261123-detail-pass.ko.md) · [수원이 렌더](docs/renders/suwoni-turnaround.jpg) · [고양고양이 렌더](docs/renders/goyangi-turnaround.jpg)
+- 형상 검수: [ZIP 기준 재작업](docs/20261123-archive-model-review.ko.md) · [2차 디테일 검수](docs/20261123-detail-pass.ko.md) · [3차 확대 렌더·UV 개발기](docs/20261123-macro-inspection.ko.md) · [수원이 렌더](docs/renders/suwoni-turnaround.jpg) · [고양고양이 렌더](docs/renders/goyangi-turnaround.jpg)
 
 ## 무엇을 볼 수 있나
 
@@ -41,7 +41,7 @@
 | 형태 | 눈두덩이 볼록하고 노란 턱이 옆으로 이어지는 머리, 긴 팔다리 | 둥근 얼굴, 흰색 점광택, 작은 W자 입, 바로 선 팔다리 |
 | 리깅 | 11본 (양쪽 아래팔 추가) | 11본 (양쪽 발 관절 추가) |
 | 감정 모션 | 5클립, 30fps, 베지어 키 | 5클립, 30fps, 베지어 키 |
-| GLB | 6,116,224 B, 메시 1, 노드 13, 애니메이션 5 | 3,987,868 B, 메시 2, 노드 14, 애니메이션 5 |
+| GLB | 6,099,896 B, 메시 1, 노드 13, 애니메이션 5 | 3,987,868 B, 메시 2, 노드 14, 애니메이션 5 |
 
 두 모델은 Blender 4.3.2 헤드리스에서 `tooling/`의 스크립트로 다시 만들었습니다. 공식 이미지 파일이나 공식 배포 GLB를 포함하지 않으며, 관찰로 읽은 비례와 색을 코드로 재구성했습니다.
 
@@ -53,6 +53,7 @@ tooling/suwoni_surface.py      수원이 곡면에 적용할 원본 색상 생�
 tooling/build-suwoni.py      수원이 재구성과 리깅, 감정 모션 5종
 tooling/build-goyangi.py     고양고양이 재구성과 리깅, 감정 모션 5종
 tooling/check-render.py      정면, 사선, 측면, 후면과 모션 중간 프레임 검수 렌더
+tooling/check-macro.py       GLB 확대 검수: 원래 색·점토 비교와 메시 연결 검사
 tooling/studio.py            카메라와 조명이 있는 검수 스튜디오
 tooling/demo.py              프리미티브만 쓰는 독립 예제 (파란 토러스 매듭)
 web/src/viewer.js            Three.js 장면, 라우팅, 모션 UI, GLB 검증
@@ -78,7 +79,7 @@ blender -b --python tooling/build-goyangi.py -- goyang-goyangi-private-study.ble
 검수 렌더:
 
 ```sh
-blender -b --python tooling/check-render.py -- suwoni-private-study.blend <출력 폴더>
+blender -b --python tooling/check-render.py -- <출력 폴더>
 ```
 
 `check-render.py`는 정면, 사선, 측면, 후면과 각 모션의 중간 프레임을 렌더합니다. 팔이 머리로 들어가거나 표면이 찢어지는 문제는 이 렌더를 눈으로 보면서 잡았습니다.
@@ -125,7 +126,7 @@ Cloudflare Pages 프로젝트 `krcitychars`가 이 저장소의 `main` 브랜치
 - 두 GLB를 Three.js `GLTFLoader`로 파싱해 메시, 노드, 스킨, 애니메이션 5클립을 확인했습니다. 외부 URI를 참조하는 버퍼나 이미지는 없습니다.
 - 라이브 `/`는 200, `/app.js`는 200, `/models/suwon.glb`와 `/models/goyang.glb`는 `model/gltf-binary`로 200입니다.
 - 라이브 화면에서 `#suwon`과 `#goyang`이 각각 모델을 불러오고, 인사와 기쁨 버튼으로 모션이 전환되는 것을 스크린샷으로 확인했습니다.
-- GLB SHA-256: 수원이 `4718f90707873e41a1eb73be11cbb5b84d7c7e340e2f4946bd852d97d4e31f7b`, 고양고양이 `9280f7676dc2f41f79643bf52dfa865a9fab22a11b56e62bb5c7adbea9f26e8f`
+- GLB SHA-256: 수원이 `b1c2f2ba927d19a25cf992a437df6db4193382638b5591f010b13d6744f081d1`, 고양고양이 `95676ba6fb55ce550508b57538ad7c3a0f47c36869b812cab7e16597b5296f5b`
 
 ## 알려진 한계
 
