@@ -22,7 +22,7 @@ let renderer,scene,camera,controls,plate,floor,subject,observer,current,epoch=0,
 let mixer=null,activeAction=null,motionButtons=[];
 const defaultCamera=[4.1,2.65,6.3];
 function render(){if(!renderer||canvas.hidden||by('studio').hidden||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(renderer&&!canvas.hidden&&!by('studio').hidden)renderer.render(scene,camera);});}
-const motionClock=createMotionClock(requestAnimationFrame,cancelAnimationFrame,delta=>{
+const motionClock=createMotionClock(cb=>requestAnimationFrame(cb),id=>cancelAnimationFrame(id),delta=>{
  if(!renderer||canvas.hidden||by('studio').hidden||!mixer)return false;
  mixer.update(delta);
  renderer.render(scene,camera);

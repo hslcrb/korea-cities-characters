@@ -39,11 +39,15 @@ SKIN = matte("Suwoni · authored adult palette", 0x55A84E)
 
 HEAD_C = Vector((0.075, 0, 1.915))
 ROLL = Matrix.Rotation(math.radians(12), 3, "Y")
-HEAD_R = (.90, .495, .425)
+HEAD_R = (.89, .455, .418)
 parts = []
 
 def head_pos(p):
-    return HEAD_C + ROLL @ Vector(p)
+    p=Vector(p)
+    # Pull only the posterior surface in; the eye-to-cheek depth remains intact.
+    if p.y > -.05:
+        p.y = -.05 + (p.y+.05)*.75
+    return HEAD_C + ROLL @ p
 
 # Big raised orbital lobes actually change the outer contour; they are remeshed
 # into the cheek and brow and the whites are painted on the resulting surface.
@@ -51,10 +55,10 @@ parts.append(L.superellipsoid("Head · wide low adult silhouette", (0, 0, 0), HE
                                112, 56, n=2.58, ny=2.30, deform=head_pos))
 for side in (-1, 1):
     cx=.535*side
-    parts.append(L.ellipsoid(f"Integrated orbit {side}", (cx,-.302,.136), (.339,.316,.320),
+    parts.append(L.ellipsoid(f"Integrated orbit {side}", (cx,-.276,.141), (.355,.320,.319),
                              SKIN, coll, 72, 38,
                              deform=head_pos))
-parts.append(L.ellipsoid("Wrapped wide lower jaw", (0,-.084,-.200), (.851,.440,.248),
+parts.append(L.ellipsoid("Wrapped wide lower jaw", (0,-.084,-.200), (.851,.421,.247),
                          SKIN, coll, 84, 42, deform=head_pos))
 
 parts.append(L.ellipsoid("Body · tapered adult torso", (.086,.028,1.160), (.335,.254,.477), SKIN, coll, 64, 34,
@@ -93,7 +97,7 @@ for side,path in legs.items():
     extremity("Foot "+side,path,(.064,.045,.055),.026,.115,(-58,-24,11,49))
 
 body = L.join(parts, "Suwoni · continuous adult asymmetrical body")
-L.remesh_union(body, voxel=.012, smooth_iterations=4, smooth_factor=.44, mat=SKIN)
+L.remesh_union(body, voxel=.012, smooth_iterations=8, smooth_factor=.51, mat=SKIN)
 print("body verts",len(body.data.vertices))
 apply_surface(body,SKIN,HEAD_C,ROLL)
 
@@ -125,6 +129,33 @@ zones={"head":(-1.02,1.16,-.82,.68,1.54,2.53),
        "leg.R":(-.68,.08,-.39,.28,.30,1.01)}
 L.bind_distance(body,arm,radii={"head":.55,"spine":.30,"hips":.26},
                 zones=zones,smooth_iterations=6,smooth_factor=.45)
+# Lock the orbital/hindhead core to the head before relaxing the transition.
+# The raised arm runs close to the left cheek in this pose but must not drive it.
+def ease(start, end, v):
+    t=max(0.0,min(1.0,(v-start)/(end-start)))
+    return t*t*(3-2*t)
+
+invroll=ROLL.inverted()
+head_group=body.vertex_groups["head"]
+for v in body.data.vertices:
+    x,y,z=invroll @ (v.co-HEAD_C)
+    t=(1-ease(.73,.97,abs(x)))*ease(-.48,-.26,z)
+    if t < 1e-5:
+        continue
+    weights=[(body.vertex_groups[g.group],g.weight) for g in v.groups]
+    own=sum(w for g,w in weights if g==head_group)
+    for g,w in weights:
+        if g!=head_group:
+            if t>0.99999:
+                g.remove([v.index])
+            else:
+                g.add([v.index],w*(1-t),"REPLACE")
+    head_group.add([v.index],t+(1-t)*own,"REPLACE")
+bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
+bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=.54, repeat=16)
+bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL",limit=4)
+bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL",lock_active=False)
+bpy.ops.object.mode_set(mode="OBJECT")
 # ------------------------------------------------------------------ animations
 anim = L.Animator(arm, scene)
 

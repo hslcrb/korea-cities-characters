@@ -30,14 +30,21 @@ FUR = L.material("01 / Snow", L.srgb(0xFEFDFD), roughness=0.72)
 RIBBON = L.material("06 / Buttercup", L.srgb(0xF2C540), roughness=0.45)
 
 # ------------------------------------------------------------------ proportions
-HEAD_C = Vector((0.0, -.09, 1.735))
-HEAD_R = Vector((.925, .52, .720))
+HEAD_C = Vector((0.0, -.052, 1.735))
+HEAD_R = Vector((.925, .645, .720))
 parts = []
 
 def head_deform(p):
     q = p.copy()
     t = (q.z - HEAD_C.z) / HEAD_R.z
     q.x *= 1 - .14 * max(t, 0) + .11 * max(-t, 0)
+    # Volume belongs to the head itself: more occiput and cheek depth, with a
+    # small smooth center relief on the anterior surface instead of lobes.
+    if q.y > HEAD_C.y:
+        q.y += .067 * ((q.y - HEAD_C.y) / HEAD_R.y) * math.exp(-((q.z-1.82)/.46)**2)
+    else:
+        anterior = min(1, (HEAD_C.y-q.y) / .44)
+        q.y -= anterior * (.033 * math.exp(-((q.z-1.40)/.135)**2-(q.x/.22)**2))
     return q
 
 # A single wide cheek-to-chin silhouette, not a stack of facial objects.
@@ -51,12 +58,7 @@ for side in (-1, 1):
         q.x = cx + (q.x - cx) * (1.34 - .88 * t) + side * .071 * t
         q.y -= .04 * t
         return q
-    parts.append(L.ellipsoid(f"Outer ear {side}", (cx, -.10, cz), (.212, .18, .332), FUR, coll, 48, 24, deform=shape_ear))
-
-# Barely raised central expression: maximum extension is about 2% of head width.
-for side in (-1, 1):
-    parts.append(L.ellipsoid(f"Restrained cheek relief {side}", (.070 * side, -.55, 1.47),
-                             (.166, .074, .105), FUR, coll, 40, 20))
+    parts.append(L.ellipsoid(f"Outer ear {side}", (cx, -.10, cz), (.212, .215, .332), FUR, coll, 48, 24, deform=shape_ear))
 
 parts.append(L.ellipsoid("Upright torso", (0, .018, .685), (.290, .233, .542), FUR, coll, 64, 32))
 parts.append(L.ellipsoid("Hip transition", (0, .018, .375), (.245, .222, .262), FUR, coll, 48, 24))
@@ -87,6 +89,7 @@ def paint_surface(surface, material):
     atlas = np.empty((n, n * 2, 4), dtype=np.float32)
     atlas[:] = (254 / 255, 253 / 255, 253 / 255, 1.0)
     front, rear = atlas[:, :n], atlas[:, n:]
+    theta = -np.pi + (np.arange(n, dtype=np.float32)[None,:] + .5) * 2*np.pi/n
     def edge(field, falloff=.006):
         return np.clip(.5 - field / falloff, 0, 1)
     def tint(area, mask, tone):
@@ -110,7 +113,8 @@ def paint_surface(surface, material):
         tint(front, edge(ellipse(x - .676*side,z-1.425,.132,.068),.28),0xF5E0DC)
         u, v = x*side, z
         inner_t = np.clip((v-2.211)/.317,0,1)
-        ear = np.maximum(np.maximum(2.211-v,v-2.528),
+        bottom = 2.213 + .52*np.maximum(.681-u,0)
+        ear = np.maximum(np.maximum(bottom-v,v-2.528),
                          np.abs(u-(.679+.068*inner_t))-(.127*(1-inner_t)**.72+.009))
         tint(front, edge(ear,.006),0xF5C9D8)
         stripe_t = np.clip((z-2.116)/.345,0,1)
@@ -134,14 +138,23 @@ def paint_surface(surface, material):
     tongue = ellipse(x,z-1.320,.056,.021)
     tint(front,edge(tongue,.12),0xF4C0D2)
     tint(front,stroke(left+right[1:],.012),0x1A1119)
-    for center in (.60,.79,.98):
-        tint(rear, edge(ellipse(x, z-center, .078, .065),.048),0x26202A)
+    # Reference curls show transverse coat stripes, not a column of dots.
+    # Cylindrical UV around the trunk preserves continuous, tapered wraps.
+    for center, span, width, sweep in ((.548,1.29,.030,.069),
+                                       (.729,1.43,.037,.078),
+                                       (.909,1.30,.034,.067)):
+        turn = np.abs(theta)/span
+        progress = np.minimum(turn,1)
+        arc = center - sweep * progress**1.35
+        thickness = width * np.maximum(0,1-progress**2)**.82
+        band = np.maximum(np.abs(z-arc)-thickness, (turn-1)*.15)
+        tint(rear,edge(band,.005),0x26202A)
     image = bpy.data.images.new("Goyangi · original surface colors", width=2*n, height=n, alpha=False)
     image.colorspace_settings.name = "sRGB"
     image.pixels.foreach_set(atlas.ravel())
     image.update()
     image.pack()
-    uv = surface.data.uv_layers.new(name="Goyangi · front and back atlas")
+    uv = surface.data.uv_layers.new(name="Goyangi · face and wrapped coat")
     loops, verts = surface.data.loops, surface.data.vertices
     for polygon in surface.data.polygons:
         center = polygon.center
@@ -151,11 +164,25 @@ def paint_surface(surface, material):
         else:
             front_facing = center.y < -.08
         half = 0 if front_facing else 1
+        c = polygon.center
+        body_width = .292 * math.sqrt(max(.08,1-((c.z-.68)/.54)**2))
+        trunk = (.415 < c.z < 1.00 and c.y > .025 and polygon.normal.y > -.02
+                 and abs(c.x) <= body_width + .018
+                 and (c.x < .25 or c.y < .34))
         for index in polygon.loop_indices:
             co = verts[loops[index].vertex_index].co
-            u_coord = max(1 / n, min(1 - 1 / n, (co.x + 1.16) / 2.32))
+            h = half
+            u = (co.x + 1.16) / 2.32
+            if trunk:
+                h = 1
+                theta_co = math.atan2(co.x, (co.y-.018)*1.22)
+                u = (theta_co+math.pi)/(2*math.pi)
+            elif h == 1:
+                # The cylindrical band island is used only by the torso.
+                u = .014
+            u_coord = max(1 / n, min(1 - 1 / n, u))
             v_coord = max(1 / n, min(1 - 1 / n, (co.z + .05) / 2.79))
-            uv.data[index].uv = ((u_coord + half) * .5, v_coord)
+            uv.data[index].uv = ((u_coord + h) * .5, v_coord)
     tree = material.node_tree
     paint = tree.nodes.new("ShaderNodeTexImage")
     paint.label = "Hand-authored colors on the actual surface"
@@ -196,7 +223,7 @@ bones=[
 arm=L.build_armature("Goyangi · rig",bones,rig_coll)
 radii={"head":.48,"spine":.29,"hips":.25,"leg.L":.103,"leg.R":.103,"paw.L":.106,"paw.R":.106,
        "tail.base":.12,"tail.tip":.11,"foot.L":.16,"foot.R":.16}
-zones={"head":(-1.1,1.1,-.75,.70,1.02,3),
+zones={"head":(-1.1,1.1,-.79,.72,1.02,3),
        "spine":(-.25,.25,-.26,.27,.43,1.09), "hips":(-.31,.31,-.25,.27,.24,.64),
        "leg.L":(.195,.47,-.15,.13,.51,1.03), "leg.R":(-.47,-.195,-.15,.13,.51,1.03),
        "paw.L":(.282,.52,-.16,.14,.275,.69), "paw.R":(-.52,-.282,-.16,.14,.275,.69),

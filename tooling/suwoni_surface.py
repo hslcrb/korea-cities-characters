@@ -11,8 +11,8 @@ N = 1536
 X0, X1 = -1.39, 1.13
 Z0, Z1 = -.07, 2.62
 U0, U1 = 16 / N, (N - 32) / N
-PALETTE = dict(skin=(83,168,83), jade=(43,148,104), lime=(125,184,75), cream=(237,226,114),
-               warm=(227,185,76), iris=(87,67,45), ink=(45,37,34), white=(255,254,240), highlight=(255,255,252))
+PALETTE = dict(skin=(83,168,83), jade=(43,148,104), lime=(113,170,74), cream=(226,214,110),
+               warm=(227,185,76), iris=(94,76,56), ink=(54,44,37), rim=(176,191,110), white=(240,236,220), highlight=(255,255,252))
 
 def png_chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
@@ -27,9 +27,9 @@ def ink_texture():
     low=np.asarray(PALETTE['jade'])+(np.asarray(PALETTE['skin'])-np.asarray(PALETTE['jade']))*body_level*.64
     rgba[:] = low*(1-level)+np.asarray(PALETTE['lime'])*level
 
-    def paint(key, distance):
+    def paint(key, distance, feather=.0033):
         # One to two texels of analytic anti-aliasing preserves clean curves.
-        alpha = np.clip(.5 - distance / .0033, 0, 1)[..., None]
+        alpha = np.clip(.5 - distance / feather, 0, 1)[..., None]
         rgba[:] = rgba * (1-alpha) + np.asarray(PALETTE[key]) * alpha
 
     def oval(cx, cz, rx, rz, tilt=0, exp=2):
@@ -49,10 +49,11 @@ def ink_texture():
         # Real brow protrusion persists from the side; these masks only color it.
         tilt=math.radians(-8)
         cx=.553*side
-        paint('white',oval(cx,2.035,.305,.288,tilt,2.05))
+        paint('rim',oval(cx,2.035,.312,.286,tilt,2.08),.026)
+        paint('white',oval(cx,2.035,.292,.273,tilt,2.08),.024)
         px=cx+.067; pz=2.043
-        paint('iris',oval(px,pz,.158,.194,tilt,2.02))
-        paint('ink',oval(px+.015,pz+.013,.112,.156,tilt))
+        paint('iris',oval(px,pz,.158,.194,tilt,2.02),.011)
+        paint('ink',oval(px+.015,pz+.013,.112,.156,tilt),.015)
         paint('highlight',oval(px-.042,pz+.088,.035,.045,tilt))
         paint('highlight',oval(px+.066,pz-.068,.009,.012,tilt))
         paint('jade',oval(.050*side,1.971,.013,.020,math.radians(-12*side)))
@@ -87,13 +88,13 @@ def apply_surface(obj, mat, head_center, head_roll):
             if head:
                 loc = inv @ (co-head_center)
                 x,z=loc.x,head_center.z+loc.z
-                if z > 1.83:
+                if z > 1.805:
                     # Lateral projection expands radially around each painted
                     # eye (never slides a green brow across the eye artwork).
                     sign=math.copysign(1,x)
-                    fade=max(0, min(1, (z-1.83)/.11))
-                    depth=max(0, min(1, (co.y+.455)/.32))
-                    magnify=1+1.95*depth**1.35*fade
+                    fade=max(0, min(1, (z-1.805)/.105))
+                    depth=max(0, min(1, (co.y+.425)/.29))
+                    magnify=1+1.38*depth**1.50*fade
                     x=sign*max(.005,.553+(abs(x)-.553)*magnify)
                     z=2.035+(z-2.035)*magnify
                 else:
