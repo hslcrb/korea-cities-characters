@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Build the 수원이 study model: one blended body, authored surface paint, a small
-rig and five emotion clips. Everything is authored from primitives; no official
+rig and distinct full-body pose clips. Everything is authored from primitives; no official
 artwork is traced or embedded.
 
 Run: blender -b --python tooling/build-suwoni.py -- [out.blend] [out.glb]
@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import character_lib as L  # noqa: E402
 import studio  # noqa: E402
 from suwoni_surface import apply_surface  # noqa: E402
+from suwoni_actions import build_actions  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 blend_path = Path(argv[0] if argv else "suwoni-private-study.blend").resolve()
@@ -65,13 +66,15 @@ parts.append(L.ellipsoid("Body · tapered adult torso", (.086,.028,1.160), (.335
                          deform=lambda p: Vector((p.x + .14*(p.z-1.15), p.y, p.z))))
 parts.append(L.ellipsoid("Body · short broad neck", (.116,.034,1.48), (.283,.259,.247),
                          SKIN, coll, 48, 26))
+# Sculpt the neutral silhouette before posing: arms never merge with the cheek.
+# Path indices are shared by the skin and skeleton, including elbows and knees.
 arms = {
- "R": [(-.080,.033,1.425),(-.349,.036,1.521),(-.670,.012,1.684),(-.918,-.026,1.902),(-1.052,-.066,2.155),(-1.076,-.076,2.327)],
- "L": [(.312,.039,1.444),(.438,.035,1.373),(.466,-.004,1.178),(.508,-.045,.964),(.628,-.092,.786),(.778,-.123,.721)],
+ "R": [(-.155,.016,1.439),(-.288,.006,1.401),(-.414,-.005,1.244),(-.461,-.015,1.066),(-.499,-.049,.858),(-.492,-.089,.686)],
+ "L": [(.329,.016,1.439),(.462,.006,1.398),(.567,-.005,1.244),(.628,-.014,1.065),(.660,-.048,.856),(.647,-.087,.687)],
 }
 legs = {
- "R": [(-.030,.029,.890),(-.130,-.065,.669),(-.274,-.164,.504),(-.504,-.242,.419)],
- "L": [(.204,.019,.916),(.254,.039,.641),(.319,.043,.422),(.366,.003,.238)],
+ "R": [(-.049,.025,.916),(-.102,-.024,.641),(-.133,.018,.417),(-.167,-.083,.226)],
+ "L": [(.218,.025,.916),(.271,-.024,.641),(.298,.018,.417),(.327,-.083,.226)],
 }
 
 def extremity(name, path, pads, radius, fan, angles):
@@ -111,141 +114,59 @@ for side in ("L","R"):
     tip=Vector(path[-1])+(Vector(path[-1])-Vector(path[-2])).normalized()*.11
     bones.extend([
         ("arm."+side,path[0],path[3],"spine"),
-        ("forearm."+side,path[3],path[5],"arm."+side,True),
-        ("hand."+side,path[5],tip,"forearm."+side,True),
-        ("leg."+side,legs[side][0],legs[side][-1],"hips"),
+        ("forearm."+side,path[3],path[5],"arm."+side),
+        ("hand."+side,path[5],tip,"forearm."+side),
+        ("leg."+side,legs[side][0],legs[side][1],"hips"),
+        ("shin."+side,legs[side][1],legs[side][3],"leg."+side,True),
+        ("foot."+side,legs[side][3],Vector(legs[side][3])+Vector((0,-.10,-.08)),"shin."+side,True),
     ])
 arm=L.build_armature("Suwoni · adult gesture rig",bones,rig_coll)
-zones={"head":(-1.02,1.16,-.82,.68,1.54,2.53),
-       "spine":(-.30,.44,-.30,.30,1.03,1.56),
-       "hips":(-.32,.43,-.30,.30,.68,1.15),
-       "arm.R":(-1.10,.02,-.3,.27,1.34,2.33),
-       "forearm.R":(-1.18,-.82,-.3,.3,1.8,2.45),
-       "hand.R":(-1.28,-.96,-.3,.3,2.29,2.56),
-       "arm.L":(.30,.72,-.3,.27,.92,1.58),
-       "forearm.L":(.45,.87,-.3,.27,.65,1.01),
-       "hand.L":(.65,.99,-.3,.3,.58,.83),
-       "leg.L":(.1,.63,-.35,.35,.08,1.01),
-       "leg.R":(-.68,.08,-.39,.28,.30,1.01)}
-L.bind_distance(body,arm,radii={"head":.55,"spine":.30,"hips":.26},
-                zones=zones,smooth_iterations=6,smooth_factor=.45)
+# Heat follows the connected skin cavities instead of Euclidean shortcuts
+# through the air gap from a lowered wrist to the torso.
+L.bind(body,arm)
+assert all(v.groups for v in body.data.vertices), "Bone heat left unweighted skin"
+bpy.context.view_layer.objects.active = body
 # Lock the orbital/hindhead core to the head before relaxing the transition.
-# The raised arm runs close to the left cheek in this pose but must not drive it.
+# The face core must keep its authored shape through the large gesture poses.
 def ease(start, end, v):
     t=max(0.0,min(1.0,(v-start)/(end-start)))
     return t*t*(3-2*t)
 
 invroll=ROLL.inverted()
 head_group=body.vertex_groups["head"]
+spine_group=body.vertex_groups["spine"]
+hips_group=body.vertex_groups["hips"]
+
+def blend_weights(vertex, amount, targets):
+    if amount < 1e-5:
+        return
+    weights = {body.vertex_groups[g.group]: g.weight for g in vertex.groups}
+    for g in weights.keys() | targets.keys():
+        w = (1-amount)*weights.get(g,0.) + amount*targets.get(g,0.)
+        if w < 1e-6:
+            g.remove([vertex.index])
+        else:
+            g.add([vertex.index],w,"REPLACE")
+
 for v in body.data.vertices:
-    x,y,z=invroll @ (v.co-HEAD_C)
-    t=(1-ease(.73,.97,abs(x)))*ease(-.48,-.26,z)
-    if t < 1e-5:
-        continue
-    weights=[(body.vertex_groups[g.group],g.weight) for g in v.groups]
-    own=sum(w for g,w in weights if g==head_group)
-    for g,w in weights:
-        if g!=head_group:
-            if t>0.99999:
-                g.remove([v.index])
-            else:
-                g.add([v.index],w*(1-t),"REPLACE")
-    head_group.add([v.index],t+(1-t)*own,"REPLACE")
+    co = v.co
+    # The belly is a two-bone torso blend, not collateral damage from raising
+    # an arm or lifting a thigh. Let the heat field govern the side creases.
+    waist = ease(.81,.94,co.z)*(1-ease(.252,.382,abs(co.x-.086)))*(1-ease(1.35,1.52,co.z))
+    spine_weight = ease(.90,1.24,co.z)
+    blend_weights(v, waist, {spine_group:spine_weight,hips_group:1-spine_weight})
+    x,y,z=invroll @ (co-HEAD_C)
+    # The full facial rim (not just the center) follows the head. The new
+    # rest arms hang below the chin, so there is no need for a lateral cutout.
+    cut = -.456 - .075*ease(.30,.58,abs(x))
+    blend_weights(v, ease(cut,cut+.065,z)*ease(1.37,1.46,co.z), {head_group:1.})
 bpy.ops.object.mode_set(mode="WEIGHT_PAINT")
-bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=.54, repeat=16)
+bpy.ops.object.vertex_group_smooth(group_select_mode="ALL", factor=.36, repeat=4)
 bpy.ops.object.vertex_group_limit_total(group_select_mode="ALL",limit=4)
 bpy.ops.object.vertex_group_normalize_all(group_select_mode="ALL",lock_active=False)
 bpy.ops.object.mode_set(mode="OBJECT")
 # ------------------------------------------------------------------ animations
-anim = L.Animator(arm, scene)
-
-
-
-def idle():
-    anim.start("Idle")
-    rest = {"hips": {"scale": (1, 1, 1)}, "spine": {"scale": (1, 1, 1), "rot": (0, 0, 0)},
-            "head": {"rot": (0, 0, 0)}, "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)},
-            "hand.L": {"rot": (0, 0, 0)}, "hand.R": {"rot": (0, 0, 0)}}
-    anim.pose(0, rest)
-    anim.pose(26, {"hips": {"loc": (0, 0, 0.014)}, "spine": {"scale": (1.012, 1.012, 1.026)},
-                   "head": {"rot": (-2.0, 1.5, 2.0)}, "arm.L": {"rot": (0, 0, 3.0)}, "arm.R": {"rot": (0, 0, -3.0)}})
-    anim.pose(56, {"hips": {"loc": (0, 0, -0.008)}, "spine": {"scale": (0.996, 0.996, 0.988)},
-                   "head": {"rot": (1.6, -1.5, -1.8)}, "arm.L": {"rot": (0, 0, -2.0)}, "arm.R": {"rot": (0, 0, 2.0)}})
-    anim.pose(80, {"hips": {"loc": (0, 0, 0.008)}, "spine": {"scale": (1.005, 1.005, 1.014)},
-                   "head": {"rot": (-1.0, 0.8, 1.0)}})
-    anim.pose(100, rest)
-    return anim.finish(100, "Idle")
-
-
-def happy():
-    anim.start("Happy")
-    rest = {"spine": {"scale": (1, 1, 1)}, "head": {"rot": (0, 0, 0)},
-            "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)}}
-    anim.pose(0, rest)
-    anim.pose(8, {"hips": {"loc": (0, 0, -0.025)}, "spine": {"scale": (1.06, 1.06, 0.93)}, "head": {"rot": (5, 0, 0)},
-                  "arm.L": {"rot": (-4.25, -4.08, 5.52)}, "arm.R": {"rot": (-4.25, 4.08, -5.52)}})
-    anim.pose(18, {"hips": {"loc": (0, 0, 0.18)}, "spine": {"scale": (0.95, 0.95, 1.10)}, "head": {"rot": (-8, 0, 0)},
-                   "arm.L": {"rot": (-5.10, 7.92, 5.40)}, "arm.R": {"rot": (-5.10, -7.92, -5.40)},
-                   "hand.L": {"rot": (-9.35, 17.52, 4.50)}, "hand.R": {"rot": (-9.35, -17.52, -4.50)}})
-    anim.pose(28, {"spine": {"scale": (1.05, 1.05, 0.95)}, "head": {"rot": (3, 0, 3)},
-                   "arm.L": {"rot": (-4.25, -1.68, 5.70)}, "arm.R": {"rot": (-4.25, 1.68, -5.70)}})
-    anim.pose(38, {"hips": {"loc": (0, 0, 0.15)}, "spine": {"scale": (0.96, 0.96, 1.08)}, "head": {"rot": (-7, 0, -3)},
-                   "arm.L": {"rot": (-4.76, 8.64, 5.52)}, "arm.R": {"rot": (-4.76, -8.64, -5.52)},
-                   "hand.L": {"rot": (-8.50, 18.24, 4.68)}, "hand.R": {"rot": (-8.50, -18.24, -4.68)}})
-    anim.pose(50, {"spine": {"scale": (1.03, 1.03, 0.97)}, "head": {"rot": (2, 0, 0)},
-                   "arm.L": {"rot": (-4.25, -2.88, 5.70)}, "arm.R": {"rot": (-4.25, 2.88, -5.70)}})
-    anim.pose(62, rest)
-    return anim.finish(62, "Happy")
-
-
-def wave():
-    anim.start("Wave")
-    for frame, y, roll in ((0,0,0),(12,-8,4),(23,13,-5),(33,-11,7),(44,12,-4),(56,0,0),(72,0,0)):
-        anim.pose(frame, {"arm.R":{"rot":(0,y*.24,0)},
-                          "forearm.R":{"rot":(0,y*.48,0)},
-                          "hand.R":{"rot":(0,y,roll)},
-                          "head":{"rot":(0,roll*.25,roll*.30)}})
-    return anim.finish(72, "Wave")
-
-
-def shy():
-    anim.start("Shy")
-    anim.pose(0, {"head": {"rot": (0, 0, 0)}, "spine": {"rot": (0, 0, 0), "scale": (1, 1, 1)},
-                  "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)}, "hips": {"loc": (0, 0, 0)}})
-    anim.pose(18, {"head": {"rot": (10, 0, -4)}, "spine": {"rot": (4, 4, 0), "scale": (0.985, 0.985, 0.975)},
-                   "arm.L": {"rot": (-13.60, -0.96, 2.52)}, "arm.R": {"rot": (-13.60, 0.96, -2.52)},
-                   "hips": {"loc": (0, 0, -0.02)}})
-    anim.pose(38, {"head": {"rot": (11, 0, 6)}, "spine": {"rot": (5, -4, 0), "scale": (0.98, 0.98, 0.97)},
-                   "arm.L": {"rot": (-14.45, 0.00, 2.16)}, "arm.R": {"rot": (-14.45, -0.00, -2.16)},
-                   "hips": {"loc": (0, 0, -0.025)}})
-    anim.pose(58, {"head": {"rot": (10, 0, -4)}, "spine": {"rot": (4, 4, 0), "scale": (0.985, 0.985, 0.975)},
-                   "arm.L": {"rot": (-13.60, -0.96, 2.52)}, "arm.R": {"rot": (-13.60, 0.96, -2.52)},
-                   "hips": {"loc": (0, 0, -0.02)}})
-    anim.pose(80, {"head": {"rot": (0, 0, 0)}, "spine": {"rot": (0, 0, 0), "scale": (1, 1, 1)},
-                   "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)}, "hips": {"loc": (0, 0, 0)}})
-    return anim.finish(80, "Shy")
-
-
-def surprised():
-    anim.start("Surprised")
-    anim.pose(0, {"head": {"rot": (0, 0, 0)}, "spine": {"scale": (1, 1, 1)},
-                  "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)}, "hand.L": {"rot": (0, 0, 0)},
-                  "hand.R": {"rot": (0, 0, 0)}})
-    anim.pose(4, {"hips": {"loc": (0, 0, -0.03)}, "spine": {"scale": (1.07, 1.07, 0.92)}, "head": {"rot": (7, 0, 0)}})
-    anim.pose(12, {"hips": {"loc": (0, 0, 0.23)}, "spine": {"scale": (0.92, 0.92, 1.12)}, "head": {"rot": (-15, 0, 0)},
-                   "arm.L": {"rot": (-7.65, 4.32, 5.10)}, "arm.R": {"rot": (-7.65, -4.32, -5.10)},
-                   "hand.L": {"rot": (-12.75, 11.52, 3.90)}, "hand.R": {"rot": (-12.75, -11.52, -3.90)}})
-    anim.pose(22, {"hips": {"loc": (0, 0, 0.07)}, "spine": {"scale": (1.0, 1.0, 1.0)}, "head": {"rot": (-6, 0, -4)},
-                   "arm.L": {"rot": (-5.10, 3.12, 5.52)}, "arm.R": {"rot": (-5.10, -3.12, -5.52)}})
-    anim.pose(32, {"hips": {"loc": (0, 0, 0.05)}, "head": {"rot": (-5, 0, 4)},
-                   "arm.L": {"rot": (-4.25, 4.80, 5.70)}, "arm.R": {"rot": (-4.25, -4.80, -5.70)}})
-    anim.pose(46, {"head": {"rot": (0, 0, 0)}, "spine": {"scale": (1, 1, 1)},
-                   "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)}, "hand.L": {"rot": (0, 0, 0)},
-                   "hand.R": {"rot": (0, 0, 0)}})
-    return anim.finish(46, "Surprised")
-
-
-actions = [idle(), happy(), wave(), shy(), surprised()]
+actions = build_actions(L.Animator(arm, scene), body)
 print("actions", [a.name for a in actions])
 arm.animation_data.action = actions[0]
 scene.frame_set(0)
@@ -286,5 +207,9 @@ scene.camera = bpy.data.objects["Hero CAMERA"]
 bpy.ops.wm.save_as_mainfile(filepath=str(blend_path), compress=True)
 print("saved", blend_path)
 
+arm.animation_data.action = None
+for pose_bone in arm.pose.bones:
+    pose_bone.matrix_basis = Matrix.Identity(4)
+bpy.context.view_layer.update()
 L.export_glb(glb_path, [arm, body], with_animation=True, with_texcoords=True)
 print("exported", glb_path, glb_path.stat().st_size)
