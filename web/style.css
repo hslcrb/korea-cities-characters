@@ -17,3 +17,8 @@ canvas{width:100%;height:clamp(360px,67vh,720px);height:clamp(360px,67svh,720px)
 #motions button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 @media(prefers-color-scheme:dark){#motions button[aria-pressed="true"]{color:#141416}}
 @media(max-width:530px){nav{grid-template-columns:1fr}.city{min-height:84px}.bar h1{font-size:21px}.actions{gap:6px}.actions button{padding:7px 8px}canvas{height:max(360px,58svh)}}
+
+#suwon-modes{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#suwon-modes a{font-size:13px;padding:8px 14px;border:1px solid var(--line);background:var(--tile);border-radius:999px}
+#suwon-modes a:hover{border-color:var(--accent)}
+#suwon-modes a[aria-current="page"]{border-color:var(--accent);color:var(--accent);font-weight:700}

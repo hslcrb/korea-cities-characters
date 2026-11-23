@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three';
 import { createMotionClock } from './motion-clock.js';
+import { resolveRoute } from './route-state.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const cities={
@@ -22,6 +23,7 @@ const motions=[
 ];
 const by=id=>document.getElementById(id);
 const canvas=by('viewport'), resetButton=by('reset'), state=by('state'), motionsBar=by('motions');
+const modesBar=by('suwon-modes'), originalMode=by('suwon-original'), expressionMode=by('suwon-expression');
 const dark=matchMedia('(prefers-color-scheme: dark)');
 let renderer,scene,camera,controls,plate,floor,subject,observer,current,epoch=0,queued=false;
 let mixer=null,activeAction=null,motionButtons=[];
@@ -121,9 +123,9 @@ export function validateGlb(bytes){
  if([...j.buffers??[],...j.images??[]].some(x=>typeof x.uri==='string'))throw Error('external resources');
  return j;
 }
-// Only the repository's two known models can be loaded by this viewer.
-async function builtin(id,request){
- const res=await fetch(`./models/${id}.glb`,{cache:'no-cache'});
+// The immutable route catalogue supplies the asset, never the raw hash.
+async function builtin({city:id,asset},request){
+ const res=await fetch(`./models/${asset}.glb`,{cache:'no-cache'});
  if(!res.ok)throw Error('model request failed');
  const blob=await res.blob();
  if(request!==epoch||current!==id)return;
@@ -136,22 +138,28 @@ async function builtin(id,request){
  canvas.dataset.model='loaded';state.value='';
 }
 async function route(){
- const id=location.hash.slice(1),city=Object.hasOwn(cities,id)?cities[id]:null, request=++epoch;
+ const target=resolveRoute(location.hash),id=target?.city,city=id?cities[id]:null,request=++epoch;
+ modesBar.hidden=true;
  by('cities').hidden=Boolean(city);by('studio').hidden=!city;
  if(!city){current=null; clear();document.title='도시 캐릭터';return;}
  current=id;delete canvas.dataset.model;by('city-title').textContent=city.name;by('source').href=city.ref;document.title=city.name;
  try{init();if(renderer.getContext().isContextLost())throw Error('WebGL context lost');}
  catch{hide3D();return;}
  canvas.hidden=false;resetButton.hidden=false;
+ if(id==='suwon'){
+  modesBar.hidden=false;
+  (target.expressions?expressionMode:originalMode).setAttribute('aria-current','page');
+  (target.expressions?originalMode:expressionMode).removeAttribute('aria-current');
+ }
  clear();palette();size();
  state.value='불러오는 중';
- try{await builtin(id,request);}catch{
+ try{await builtin(target,request);}catch{
   if(request===epoch&&current===id)state.value='캐릭터를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.';
  }
 }
 // WebGL이 없거나 끊겼으면 캔버스 대신 도시 탐색만 남긴다.
 function hide3D(){
- canvas.hidden=true;resetButton.hidden=true;delete canvas.dataset.model;
+ canvas.hidden=true;resetButton.hidden=true;modesBar.hidden=true;delete canvas.dataset.model;
  clear();state.value='이 브라우저에서 3D를 표시할 수 없어요.';
 }
 resetButton.addEventListener('click',reset);
