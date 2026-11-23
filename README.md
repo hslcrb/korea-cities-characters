@@ -7,6 +7,7 @@
 - 고양고양이: [자료와 제작기](docs/goyang-goyangi-study.ko.md)
 - 정적 뷰어와 배포: [docs/static-viewer.ko.md](docs/static-viewer.ko.md)
 - 전체 개발기: [docs/DEVLOG.md](docs/DEVLOG.md)
+- 형상 검수: [참고 자료](docs/20261123-character-reference-review.ko.md) · [수원이 렌더](docs/renders/suwoni-turnaround.jpg) · [고양고양이 렌더](docs/renders/goyangi-turnaround.jpg)
 
 ## 무엇을 볼 수 있나
 
@@ -40,9 +41,9 @@
 | 형태 | 큰 머리, 눈 위 볼륨, 크림색 주둥이, 웃는 입과 볼, 통통한 손가락 3과 발가락 3 | 넓은 아래턱과 볼살, 이마 검정 두 줄, 등 줄무늬 3, 발바닥 젤리 패드 8 |
 | 리깅 | 9본 (hips, spine, head, 양팔, 양손, 양다리) | 9본 (hips, spine, head, 양다리, 양앞발, 꼬리 2) |
 | 감정 모션 | 5클립, 30fps, 베지어 키 | 5클립, 30fps, 베지어 키 |
-| GLB | 6,501,292 B, 메시 3, 노드 13, 애니메이션 5 | 3,962,436 B, 메시 5, 노드 15, 애니메이션 5 |
+| GLB | 7,306,228 B, 메시 3, 노드 13, 애니메이션 5 | 4,183,944 B, 메시 5, 노드 15, 애니메이션 5 |
 
-두 모델은 Blender 4.2.1 LTS 헤드리스에서 `tooling/`의 스크립트로 다시 만들었습니다. 공식 이미지 파일이나 공식 배포 GLB를 포함하지 않으며, 관찰로 읽은 비례와 색을 코드로 재구성했습니다.
+두 모델은 Blender 4.3.2 헤드리스에서 `tooling/`의 스크립트로 다시 만들었습니다. 공식 이미지 파일이나 공식 배포 GLB를 포함하지 않으며, 관찰로 읽은 비례와 색을 코드로 재구성했습니다.
 
 ## 저장소에 있는 것
 
@@ -67,7 +68,7 @@ docs/                        캐릭터별 제작기와 뷰어 문서, 개발기
 
 ## 모델 다시 만들기
 
-Blender 4.2 LTS 기준입니다. 네트워크 연결이나 추가 애드온 없이 실행합니다.
+Blender 4.3.2 기준입니다. 네트워크 연결이나 추가 애드온 없이 실행합니다.
 
 ```sh
 blender -b --python tooling/build-suwoni.py -- suwoni-private-study.blend suwon.glb
@@ -119,10 +120,12 @@ Cloudflare Pages 프로젝트 `krcitychars`가 이 저장소의 `main` 브랜치
 
 ## 검증
 
+의존성을 설치한 뒤 저장소 루트에서 `node tooling/verify-models.mjs`로 웹 복사본의 일치 여부와 GLB의 리그·모션을 다시 검사할 수 있습니다.
+
 - 두 GLB를 Three.js `GLTFLoader`로 파싱해 메시, 노드, 스킨, 애니메이션 5클립을 확인했습니다. 외부 URI를 참조하는 버퍼나 이미지는 없습니다.
 - 라이브 `/`는 200, `/app.js`는 200, `/models/suwon.glb`와 `/models/goyang.glb`는 `model/gltf-binary`로 200입니다.
 - 라이브 화면에서 `#suwon`과 `#goyang`이 각각 모델을 불러오고, 인사와 기쁨 버튼으로 모션이 전환되는 것을 스크린샷으로 확인했습니다.
-- GLB SHA-256: 수원이 `13687d47ea05587d4cb541c8a10fbf3cae57d04393b525b030e1850a79f60a62`, 고양고양이 `62ed6fb7b3f6cec43de1d5b1d14dc9ac10ebe0ec74a968fd3a541abce28a4200`
+- GLB SHA-256: 수원이 `5f081a4520c1ca3f39f9b9bfec751a497d35be33c3bbb153b92ee98c8bd8f80a`, 고양고양이 `63fc10dd8a1c9a47361bc4b029ea122547c39e31c683305fdad6740a96525a46`
 
 ## 알려진 한계
 
@@ -137,4 +140,4 @@ Cloudflare Pages 프로젝트 `krcitychars`가 이 저장소의 `main` 브랜치
 
 직접 작성한 코드와 문서는 [MIT](LICENSE)입니다. 지자체 캐릭터, 상표 및 외부 자료에는 이 라이선스가 적용되지 않습니다. 지자체가 배포한 공식 이미지 원본은 이 공개 저장소에 포함하지 않으며, 저장소의 GLB는 공개된 공식 자료를 관찰해 직접 모델링한 결과입니다.
 
-수원시 자료는 공공누리 제4유형, 고양시 자료는 공공누리 제3유형 표기를 따릅니다. 두 조건 모두 변경 금지를 포함하므로, 공식 이미지를 변형한 자산의 재배포 허락을 추정하지 않습니다. 모델·렌더의 공개 배포나 오픈소스 라이선스 적용은 별도의 사용 허락 범위가 확인된 뒤 검토합니다. [공공누리 4유형](https://www.kogl.or.kr/info/licenseType4.do), [공공누리 3유형](https://www.kogl.or.kr/info/licenseType3.do)
+수원시 자료는 공공누리 제4유형, 고양시 자료는 공공누리 제3유형 표기를 따릅니다. 두 조건 모두 변경 금지를 포함하므로, 공식 제공 원본의 이용에는 해당 조건을 따릅니다. 이 저장소의 별도 제작 모델은 공식 원본이나 공식 인증 자산이 아니며, 캐릭터 관련 권리는 코드의 MIT 라이선스에 포함되지 않습니다. [공공누리 4유형](https://www.kogl.or.kr/info/licenseType4.do), [공공누리 3유형](https://www.kogl.or.kr/info/licenseType3.do)

@@ -24,150 +24,140 @@ scene = L.reset_scene()
 coll = L.collection("01 · 수원이 / Suwoni")
 rig_coll = L.collection("02 · Rig")
 
-SKIN = L.material("01 / Spring leaf", L.srgb(0x8BC784), roughness=0.5, subsurface=0.04)
-DEEP = L.material("02 / Deep leaf", L.srgb(0x6FA35F), roughness=0.5, subsurface=0.03)
-CREAM = L.material("03 / Butter yellow", L.srgb(0xF2EBA5), roughness=0.5, subsurface=0.04)
-INK = L.material("04 / Graphite", L.srgb(0x3A3939), roughness=0.36)
-BLUSH = L.material("05 / Peach blush", L.srgb(0xF0AE93), roughness=0.52, subsurface=0.06)
-MOUTH = L.material("06 / Strawberry", L.srgb(0xE69476), roughness=0.42)
-WHITE = L.material("07 / Ivory", L.srgb(0xFFFDF6), roughness=0.18, coat=0.3)
+# Flat-color identity palette, with a matte clay response rather than glossy toy plastic.
+def matte(name, hexrgb, roughness=0.83):
+    color = L.srgb(hexrgb)
+    material = L.material(name, color, roughness=roughness)
+    shader = material.node_tree.nodes.get("Principled BSDF")
+    shader.inputs["Specular IOR Level"].default_value = 0.21
+    shader.inputs["Emission Color"].default_value = (*color, 1.0)
+    shader.inputs["Emission Strength"].default_value = 0.09
+    return material
 
-# ------------------------------------------------------------------ proportions
-HEAD_C = Vector((0.0, 0.0, 1.85))
-HEAD_R = Vector((0.930, 0.840, 0.545))
-EYE_R = 0.40
-EYE_C = Vector((0.468, -0.455, 2.095))
-SHOULDER = Vector((0.285, -0.015, 1.185))
-WRIST = Vector((0.585, -0.095, 0.855))
+SKIN = matte("01 · Leaf · BS05", 0x8BC784)
+DEEP = matte("02 · Contour leaf · BS05", 0x75A86B)
+CREAM = matte("03 · Cream chin · BS05", 0xF2EBA5)
+INK = matte("04 · Graphite · BS05", 0x4F4D4D)
+BLUSH = matte("05 · Peach · BS05", 0xF7C7B0)
+MOUTH = matte("06 · Coral · BS05", 0xE69476)
+WHITE = matte("07 · Eggshell eyes", 0xFFFCF4)
 
+HEAD_C = Vector((0.0, 0.015, 1.81))
+HEAD_R = Vector((0.951, 0.705, 0.529))
+SHOULDER = Vector((0.277, -0.02, 1.172))
+WRIST = Vector((0.553, -0.077, 0.812))
 parts = []
-
 
 def head_deform(p):
     q = p.copy()
-    # jaw keeps its width down to the chin
-    t = max(0.0, min(1.0, (HEAD_C.z - 0.42 - q.z) / 0.55))
-    q.x *= 1.0 + 0.03 * t
-    # crown dip between the eye domes
-    if q.z > HEAD_C.z + 0.26 and abs(q.x) < 0.56:
-        k = 1.0 - (abs(q.x) / 0.56) ** 2
-        q.z -= 0.045 * k * k
-    # gentle cheek fullness
-    if q.y < 0 and q.z < HEAD_C.z:
-        q.y *= 1.02
+    zz = (q.z - HEAD_C.z) / HEAD_R.z
+    # Round-square brow and jaw: the licensed goods show almost vertical cheek sides
+    # and a broad continuous chin, not the previous round ball with eye spheres.
+    q.x *= 1 + 0.035 * math.exp(-((zz + 0.43) / 0.40) ** 2)
+    if zz > 0.22:
+        crown = math.exp(-(q.x / 0.37) ** 4)
+        eye_bumps = math.exp(-((abs(q.x) - 0.51) / 0.27) ** 2)
+        crest = (max(0, min(1, (zz - 0.22) / 0.78))) ** 1.17
+        q.z += crest * (0.088 * eye_bumps - 0.060 * crown)
+    if q.y < 0:
+        q.y *= 1 + 0.075 * math.exp(-((zz + 0.45) / 0.40) ** 2 - (q.x / 0.76) ** 4)
     return q
 
-
-parts.append(L.superellipsoid("Head · crown and eye ridges", HEAD_C, HEAD_R, SKIN, coll, 80, 40, n=2.15, ny=2.0,
-                              deform=head_deform))
-for side in (-1, 1):
-    parts.append(L.ellipsoid(f"Eye dome {side}", EYE_C * Vector((side, 1, 1)), (EYE_R, EYE_R, EYE_R),
-                             SKIN, coll, 48, 24))
-
-# muzzle volume: the frog's soft lower face, a little proud of the head
-parts.append(L.ellipsoid("Muzzle · soft volume", (0, -0.73, 1.50), (0.62, 0.105, 0.30), SKIN, coll, 56, 28))
-
-# torso: soft pear, wider at the hips
-parts.append(L.ellipsoid("Body · pear", (0, 0, 0.93), (0.375, 0.345, 0.46), SKIN, coll, 56, 28,
-                         deform=lambda p: Vector((p.x * (1 + 0.10 * max(0.0, (0.96 - p.z))),
-                                                  p.y * (1 + 0.10 * max(0.0, (0.96 - p.z))), p.z))))
-parts.append(L.ellipsoid("Body · shoulders", (0, 0, 1.225), (0.305, 0.295, 0.215), SKIN, coll, 44, 22))
-
-# arms: short and thick, angled out and down
+parts.append(L.superellipsoid("Head · uninterrupted rounded-square", HEAD_C, HEAD_R, SKIN, coll,
+                              112, 56, n=3.45, ny=2.2, deform=head_deform))
+parts.append(L.ellipsoid("Body · small pear", (0, 0.015, 0.858), (0.375, 0.308, 0.436), SKIN, coll, 56, 28,
+                         deform=lambda p: Vector((p.x * (1 + .15 * max(0, .89 - p.z)),
+                                                  p.y * (1 + .14 * max(0, .89 - p.z)), p.z))))
+parts.append(L.ellipsoid("Body · continuous neck", (0, 0.009, 1.195), (0.315, 0.269, 0.253),
+                         SKIN, coll, 48, 24))
 for side in (-1, 1):
     sx = side
-    pts = [(SHOULDER.x * sx, SHOULDER.y, SHOULDER.z), (0.46 * sx, -0.05, 1.02), (WRIST.x * sx, WRIST.y, WRIST.z)]
-    parts.append(L.tube(f"Arm {'L' if side > 0 else 'R'}", pts, [0.150, 0.122, 0.100], SKIN, coll, 24))
-    hand_c = Vector((0.625 * sx, -0.115, 0.785))
-    parts.append(L.ellipsoid(f"Palm {'L' if side > 0 else 'R'}", hand_c, (0.115, 0.13, 0.105), SKIN, coll, 32, 16))
+    elbow = (0.440 * sx, -0.057, 0.988)
+    parts.append(L.tube(f"Arm {side}", [(0.169 * sx, 0.009, 1.211), (0.315 * sx, -0.025, 1.122),
+           elbow, (WRIST.x * sx, WRIST.y, WRIST.z)], [0.121, 0.117, 0.099, 0.085], SKIN, coll, 26))
+    hand_c = Vector((0.584 * sx, -0.098, 0.758))
+    parts.append(L.ellipsoid(f"Palm {side}", hand_c, (0.107, 0.095, 0.104), SKIN, coll, 36, 18,
+                  rot=Matrix.Rotation(math.radians(-24 * side), 3, "Y")))
+    for digit, spread in enumerate((-1.0, 0.0, 1.0)):
+        tip = hand_c + Vector(((0.042 + 0.054 * spread) * sx, -0.03 - 0.025 * abs(spread), -0.065))
+        parts.append(L.ellipsoid(f"Soft finger {side}/{digit}", tip, (0.046, 0.056, 0.069),
+                                SKIN, coll, 24, 12,
+                                rot=Matrix.Rotation(math.radians((-20 - 10 * spread) * side), 3, "Y")))
+    leg_c = Vector((0.171 * sx, 0.006, 0.249))
+    parts.append(L.ellipsoid(f"Leg {side}", leg_c, (0.119, 0.129, 0.265), SKIN, coll, 40, 22,
+                             rot=Matrix.Rotation(math.radians(-5 * side), 3, "Y")))
+    foot_c = Vector((0.187 * sx, -0.121, 0.094))
+    parts.append(L.ellipsoid(f"Wide frog foot {side}", foot_c, (0.152, 0.197, 0.093), SKIN, coll, 44, 22))
     for k, spread in enumerate((-1.0, 0.0, 1.0)):
-        base = hand_c + Vector((0.05 * spread * sx, -0.02, -0.055))
-        mid = hand_c + Vector((0.09 * spread * sx, -0.10, -0.115))
-        tip = hand_c + Vector((0.115 * spread * sx + 0.015 * sx, -0.165, -0.175))
-        parts.append(L.tube(f"Finger {side}/{k}", [base, mid, tip], [0.052, 0.046, 0.038], SKIN, coll, 14))
-
-# legs and feet, feet pointing forward with three toes
-for side in (-1, 1):
-    sx = side
-    pts = [(0.150 * sx, 0.0, 0.50), (0.170 * sx, -0.01, 0.27), (0.180 * sx, -0.03, 0.115)]
-    parts.append(L.tube(f"Leg {'L' if side > 0 else 'R'}", pts, [0.155, 0.140, 0.118], SKIN, coll, 24))
-    foot_c = Vector((0.185 * sx, -0.10, 0.070))
-    parts.append(L.ellipsoid(f"Foot {'L' if side > 0 else 'R'}", foot_c, (0.150, 0.225, 0.070), SKIN, coll, 36, 18))
-    for k, spread in enumerate((-0.9, 0.0, 0.9)):
-        a = foot_c + Vector((0.08 * spread * sx, -0.075, -0.004))
-        b = foot_c + Vector((0.115 * spread * sx, -0.21, -0.010))
-        parts.append(L.tube(f"Toe {side}/{k}", [a, b], [0.056, 0.046], SKIN, coll, 12))
+        toe = foot_c + Vector((.078 * spread * sx, -.142 + .028 * abs(spread), -.016))
+        parts.append(L.ellipsoid(f"Round toe {side}/{k}", toe, (0.062, 0.073, 0.058),
+                                 SKIN, coll, 24, 12))
 
 body = L.join(parts, "Suwoni · body")
-L.remesh_union(body, voxel=0.015, smooth_iterations=2, smooth_factor=0.45, mat=SKIN)
+L.remesh_union(body, voxel=0.0138, smooth_iterations=4, smooth_factor=0.50, mat=SKIN)
 print("body verts", len(body.data.vertices))
 
 # ------------------------------------------------------------------ face decals
 face_parts = []
 
-# cream muzzle field: wide, hugging the jaw, top edge a soft wave below the eyes
-face_parts.append(L.project_patch(
-    "Muzzle · cream field", body, (0.0, 1.55),
-    mask=lambda u, v: L.ellipse_mask(0.555, 0.24, n=2.4)(u, v) and v < 0.208 + 0.03 * (u / 0.555) ** 2,
-    mat=CREAM, coll=coll,
-    right=(1, 0, 0), up=(0, 0, 1), normal=(0, 1, 0), steps_theta=150, steps_r=18, offset=0.0045))
+# The chin is a continuous broad cream band. A thin green edge restores the
+# illustrated definition without placing a heavy stroke around the whole mesh.
+def cream_band(u, v):
+    t = min(abs(u / 0.749), 1.0)
+    return L.ellipse_mask(0.749, 0.238, n=2.9)(u,v) and v < 0.129 + 0.086 * t ** 2
 
-# open smile
-face_parts.append(L.project_patch(
-    "Smile · dark mouth", body, (0.0, 1.465),
-    mask=L.smile_mask(0.355, 0.128, curve=0.035, n=2.2),
-    mat=INK, coll=coll,
-    right=(1, 0, 0), up=(0, 0, 1), normal=(0, 1, 0), steps_theta=120, steps_r=10, offset=0.0058))
+def dark_band(u, v):
+    return cream_band(u / 1.018, v / 1.048)
 
-# tongue inside the mouth
-face_parts.append(L.project_patch(
-    "Smile · tongue", body, (0.0, 1.41),
-    mask=L.ellipse_mask(0.165, 0.062, n=2.0),
-    mat=MOUTH, coll=coll,
-    right=(1, 0, 0), up=(0, 0, 1), normal=(0, 1, 0), steps_theta=96, steps_r=8, offset=0.0078))
+def smile(u, v):
+    t = min(abs(u / 0.494), 1.0)
+    if t >= 1:
+        return False
+    # Raised crescent corners, smooth upper edge and deep, broader central smile.
+    top = 0.064 + 0.055*t**2
+    lower = -0.119 * math.sqrt(1-t*t) + 0.115*t**2
+    return lower < v < top
 
+def decal(name, xy, mask, material, lift, steps_theta=104, steps_r=15):
+    p = L.project_patch(name, body, xy, mask, material, coll, right=(1,0,0), up=(0,0,1),
+                        normal=(0,1,0), steps_theta=steps_theta, steps_r=steps_r, offset=lift)
+    if p is None:
+        raise RuntimeError("decal failed: " + name)
+    return p
 
-def sticker(name, x, z, rx, rz, mat, offset=0.003, thick=0.016):
-    """A flattened lens stuck to the surface along its own normal."""
-    origin = Vector((x, -3.0, z))
-    ok, loc, nor, idx = body.ray_cast(origin, Vector((0, 1, 0)), distance=6.0)
-    if not ok:
-        raise RuntimeError(f"sticker {name} missed")
-    axis = nor.normalized()
-    ref = Vector((0, 0, 1)) if abs(axis.z) < 0.9 else Vector((0, 1, 0))
-    side = axis.cross(ref).normalized()
-    up = side.cross(axis).normalized()
-    verts, faces = L.sphere_mesh(40, 20)
-    out = []
-    for v in verts:
-        p = side * (v.x * rx) + up * (v.z * rz) + axis * (v.y * thick)
-        out.append(loc + axis * offset + p)
-    return L.mesh_object(name, out, faces, mat, coll)
+face_parts += [
+    decal("Jaw · illustrated green definition", (0.0, 1.578), dark_band, DEEP, .0035),
+    decal("Jaw · broad cream color field", (0.0, 1.583), cream_band, CREAM, .007),
+    decal("Smile · upper crescent cut", (0.0, 1.656), smile, INK, .012),
+    decal("Lip · soft coral tongue", (0.0, 1.582),
+          lambda u,v:L.ellipse_mask(.221,.071,n=2.0)(u,v)
+          and smile(u,v-0.074), MOUTH, .016),
+]
 
+def oval(name, x, z, rx, rz, mat, lift, tilt=0, n=2.0):
+    e = L.ellipse_mask(rx, rz, n=n)
+    c, sn = math.cos(tilt), math.sin(tilt)
+    return decal(name, (x,z), lambda u,v:e(c*u+sn*v,-sn*u+c*v), mat, lift, 94, 16)
 
-# cheeks and nostrils
-for side in (-1, 1):
-    face_parts.append(sticker(f"Blush {'L' if side > 0 else 'R'}", 0.565 * side, 1.60, 0.105, 0.088, BLUSH, 0.003, 0.012))
-    face_parts.append(sticker(f"Nostril {'L' if side > 0 else 'R'}", 0.070 * side, 1.745, 0.015, 0.020, INK, 0.0025, 0.006))
-
-# eyes: caps sharing the dome centre so they sit perfectly flush
 for side in (-1, 1):
     tag = "L" if side > 0 else "R"
-    c = EYE_C * Vector((side, 1, 1))
-    look = Vector((0.18 * side, -1.0, 0.03)).normalized()
-    face_parts.append(L.sphere_cap(f"Sclera {tag}", c, EYE_R + 0.006, look, math.radians(66), WHITE, coll, 64, 16))
-    face_parts.append(L.sphere_cap(f"Pupil {tag}", c, EYE_R + 0.014, look, math.radians(40), INK, coll, 56, 12))
-    glint_axis = (look + Vector((0.36 * side, 0, 0.34))).normalized()
-    gpos = c + glint_axis * (EYE_R + 0.020)
-    face_parts.append(L.ellipsoid(f"Catchlight {tag}", gpos, (0.048, 0.028, 0.040), WHITE, coll, 24, 12,
-                                  rot=Matrix.Rotation(math.radians(96), 3, "X")))
+    tilt = math.radians(-9 * side)
+    # Eyes are color areas on the soft face volume, never glossy spherical buttons.
+    face_parts.append(oval(f"Outer eye {tag}", .483*side, 2.000, .295, .302, DEEP, .0042, tilt, 2.20))
+    face_parts.append(oval(f"Sclera {tag}", .483*side, 2.004, .278, .285, WHITE, .008, tilt, 2.20))
+    face_parts.append(oval(f"Large oval dark eye {tag}", .473*side, 2.006, .219, .237, INK, .015, tilt, 2.15))
+    face_parts.append(oval(f"Eye glint {tag}", .473*side-.055, 2.088,
+                          .043,.048,WHITE,.019,math.radians(-19),2.0))
+    face_parts.append(oval(f"Peach cheek {tag}", .626*side, 1.677,
+                          .095,.089,BLUSH,.0125,math.radians(12*side),2.0))
+    face_parts.append(oval(f"Nostril {tag}",.066*side,1.805,.011,.018,INK,.0095,math.radians(-12*side)))
 
 face = L.join(face_parts, "Suwoni · face")
 
 # belly patch: separate object so it follows the torso, not the head
 belly = L.project_patch(
-    "Belly · cream", body, (0.0, 0.95),
-    mask=L.ellipse_mask(0.205, 0.28, n=2.1),
+    "Belly · cream", body, (0.0, 0.857),
+    mask=L.ellipse_mask(0.228, 0.255, n=2.22),
     mat=CREAM, coll=coll,
     right=(1, 0, 0), up=(0, 0, 1), normal=(0, 1, 0), steps_theta=110, steps_r=14, offset=0.0045)
 
@@ -306,6 +296,7 @@ def surprised():
 actions = [idle(), happy(), wave(), shy(), surprised()]
 print("actions", [a.name for a in actions])
 arm.animation_data.action = actions[0]
+scene.frame_set(0)
 
 # ------------------------------------------------------------------ studio + export
 studio_coll = L.collection("02 · Studio")
