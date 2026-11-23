@@ -17,6 +17,7 @@ import character_lib as L  # noqa: E402
 import studio  # noqa: E402
 from suwoni_surface import apply_surface  # noqa: E402
 from suwoni_actions import build_actions  # noqa: E402
+from suwoni_face import add_face_keys, add_expression_tracks, preview_idle  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 blend_path = Path(argv[0] if argv else "suwoni-private-study.blend").resolve()
@@ -168,7 +169,9 @@ bpy.ops.object.mode_set(mode="OBJECT")
 # ------------------------------------------------------------------ animations
 actions = build_actions(L.Animator(arm, scene), body)
 print("actions", [a.name for a in actions])
-arm.animation_data.action = actions[0]
+facial_keys = add_face_keys(body, HEAD_C, ROLL)
+add_expression_tracks(arm, body, actions, facial_keys)
+preview_idle(arm, body)
 scene.frame_set(0)
 
 # ------------------------------------------------------------------ studio + export
@@ -211,5 +214,7 @@ arm.animation_data.action = None
 for pose_bone in arm.pose.bones:
     pose_bone.matrix_basis = Matrix.Identity(4)
 bpy.context.view_layer.update()
-L.export_glb(glb_path, [arm, body], with_animation=True, with_texcoords=True)
+# glTF has one animation per named body+face NLA pair.
+L.export_glb(glb_path, [arm, body], with_animation=True, with_texcoords=True,
+             animation_mode="NLA_TRACKS", morph_normals=False)
 print("exported", glb_path, glb_path.stat().st_size)
