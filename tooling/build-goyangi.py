@@ -158,7 +158,13 @@ def paint_surface(surface, material):
     uv = surface.data.uv_layers.new(name="Goyangi · front and back atlas")
     loops, verts = surface.data.loops, surface.data.vertices
     for polygon in surface.data.polygons:
-        half = 0 if sum(verts[i].co.y for i in polygon.vertices) / len(polygon.vertices) < -.08 else 1
+        center = polygon.center
+        ear_patch = center.z > 1.69 and abs(center.x) > .34
+        if ear_patch:
+            front_facing = polygon.normal.y < -.025 and center.y < -.13
+        else:
+            front_facing = center.y < -.08
+        half = 0 if front_facing else 1
         for index in polygon.loop_indices:
             co = verts[loops[index].vertex_index].co
             u_coord = max(1 / n, min(1 - 1 / n, (co.x + .83) / 1.66))
