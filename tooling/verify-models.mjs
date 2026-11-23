@@ -44,7 +44,7 @@ for (const id of ['suwon', 'goyang']) {
         if (!object.isSkinnedMesh) return;
         skins++;
         if (object.material.map?.image?.width > 0) mappedSkins++;
-        assert.equal(object.skeleton.bones.length, 9);
+        assert.equal(object.skeleton.bones.length, 11);
     });
     assert.ok(skins > 0);
     if (json.images?.length) assert.ok(mappedSkins > 0, `${id}: embedded map not loaded on a skinned mesh`);

@@ -7,7 +7,7 @@
 - 고양고양이: [자료와 제작기](docs/goyang-goyangi-study.ko.md)
 - 정적 뷰어와 배포: [docs/static-viewer.ko.md](docs/static-viewer.ko.md)
 - 전체 개발기: [docs/DEVLOG.md](docs/DEVLOG.md)
-- 형상 검수: [참고 자료](docs/20261123-character-reference-review.ko.md) · [수원이 렌더](docs/renders/suwoni-turnaround.jpg) · [고양고양이 렌더](docs/renders/goyangi-turnaround.jpg)
+- 형상 검수: [ZIP 기준 재작업](docs/20261123-archive-model-review.ko.md) · [수원이 렌더](docs/renders/suwoni-turnaround.jpg) · [고양고양이 렌더](docs/renders/goyangi-turnaround.jpg)
 
 ## 무엇을 볼 수 있나
 
@@ -36,12 +36,12 @@
 | | 수원이 | 고양고양이 |
 | --- | --- | --- |
 | 도시 | 수원시 | 고양특례시 |
-| 기준 자료 | 2025 리뉴얼 매뉴얼 BS01 기본형, BS02 정·측면 그리드, BS03 다방향 비례 | 공식 3D 이미지의 앉은 자세와 정면·사선 |
+| 기준 자료 | 첨부 ZIP의 한 손을 들고 다리를 뻗은 수원이 그림 | 첨부 ZIP의 서 있는 전신 기본형 |
 | 공식 자료 이용 조건 | 공공누리 제4유형 (출처 표시, 상업적 이용 금지, 변경 금지) | 공공누리 제3유형 (출처 표시, 상업적 이용 가능, 변경 금지) |
-| 형태 | 큰 머리, 눈 위 볼륨, 크림색 주둥이, 웃는 입과 볼, 통통한 손가락 3과 발가락 3 | 넓은 아래턱과 볼살, 이마 검정 두 줄, 등 줄무늬 3, 발바닥 젤리 패드 8 |
-| 리깅 | 9본 (hips, spine, head, 양팔, 양손, 양다리) | 9본 (hips, spine, head, 양다리, 양앞발, 꼬리 2) |
+| 형태 | 눈두덩이 볼록하고 노란 턱이 옆으로 이어지는 머리, 긴 팔다리 | 둥근 얼굴, 흰색 점광택, 작은 W자 입, 바로 선 팔다리 |
+| 리깅 | 11본 (양쪽 아래팔 추가) | 11본 (양쪽 발 관절 추가) |
 | 감정 모션 | 5클립, 30fps, 베지어 키 | 5클립, 30fps, 베지어 키 |
-| GLB | 6,503,964 B, 메시 1, 노드 11, 애니메이션 5 | 4,171,800 B, 메시 3, 노드 13, 애니메이션 5 |
+| GLB | 6,439,128 B, 메시 1, 노드 13, 애니메이션 5 | 3,385,240 B, 메시 2, 노드 14, 애니메이션 5 |
 
 두 모델은 Blender 4.3.2 헤드리스에서 `tooling/`의 스크립트로 다시 만들었습니다. 공식 이미지 파일이나 공식 배포 GLB를 포함하지 않으며, 관찰로 읽은 비례와 색을 코드로 재구성했습니다.
 
@@ -116,7 +116,7 @@ Cloudflare Pages 프로젝트 `krcitychars`가 이 저장소의 `main` 브랜치
 | 출력 디렉터리 | `web/dist` |
 | 사용자 도메인 | `krcitychars.rhee.life`, DNS `CNAME`이 `krcitychars.pages.dev`를 가리킴 |
 
-`main`에 푸시하면 새 배포가 만들어집니다. 저장소 루트의 `README.md`와 `docs/`는 빌드 출력에 들어가지 않으므로 문서 변경이 사이트 동작에 영향을 주지 않습니다. `index.html`의 스크립트 주소에는 캐시 갱신용 `?v=4`가 붙어 있습니다.
+`main`에 푸시하면 새 배포가 만들어집니다. 저장소 루트의 `README.md`와 `docs/`는 빌드 출력에 들어가지 않으므로 문서 변경이 사이트 동작에 영향을 주지 않습니다. `index.html`의 스크립트 주소에는 캐시 갱신용 `?v=5`가 붙어 있습니다.
 
 ## 검증
 
@@ -125,7 +125,7 @@ Cloudflare Pages 프로젝트 `krcitychars`가 이 저장소의 `main` 브랜치
 - 두 GLB를 Three.js `GLTFLoader`로 파싱해 메시, 노드, 스킨, 애니메이션 5클립을 확인했습니다. 외부 URI를 참조하는 버퍼나 이미지는 없습니다.
 - 라이브 `/`는 200, `/app.js`는 200, `/models/suwon.glb`와 `/models/goyang.glb`는 `model/gltf-binary`로 200입니다.
 - 라이브 화면에서 `#suwon`과 `#goyang`이 각각 모델을 불러오고, 인사와 기쁨 버튼으로 모션이 전환되는 것을 스크린샷으로 확인했습니다.
-- GLB SHA-256: 수원이 `8e89dff7545e45eae321432b93aed218acae99196ac4d09e61cd74cfc1b18f07`, 고양고양이 `284d667e9e2d859425966dfe35b6702ef40fe5094f0e617416f9218ee09c8d3f`
+- GLB SHA-256: 수원이 `21bc5fafa8c6747540f66402534c68f2a96d26a2c0210636f3f0cde5165bc594`, 고양고양이 `734200fed3a07c85d292c806ca7e3fd1c2b264ae5520c0c4995b15ecd80c7140`
 
 ## 알려진 한계
 

@@ -35,98 +35,99 @@ def matte(name, hexrgb, roughness=0.83):
     shader.inputs["Emission Strength"].default_value = 0.09
     return material
 
-SKIN = matte("01 · Leaf · BS05", 0x8BC784)
-DEEP = matte("02 · Contour leaf · BS05", 0x75A86B)
-CREAM = matte("03 · Cream chin · BS05", 0xF2EBA5)
-INK = matte("04 · Graphite · BS05", 0x4F4D4D)
-BLUSH = matte("05 · Peach · BS05", 0xF7C7B0)
-MOUTH = matte("06 · Coral · BS05", 0xE69476)
-WHITE = matte("07 · Eggshell eyes", 0xFFFCF4)
+SKIN = matte("Suwoni · authored adult palette", 0x55A84E)
 
-HEAD_C = Vector((0.0, 0.015, 1.81))
-HEAD_R = Vector((0.908, 0.690, 0.538))
-SHOULDER = Vector((0.277, -0.02, 1.172))
-WRIST = Vector((0.553, -0.077, 0.812))
+HEAD_C = Vector((0.075, 0, 1.915))
+ROLL = Matrix.Rotation(math.radians(12), 3, "Y")
+HEAD_R = (.90, .495, .425)
 parts = []
 
-def head_deform(p):
-    q = p.copy()
-    zz = (q.z - HEAD_C.z) / HEAD_R.z
-    # Round-square brow and jaw: the licensed goods show almost vertical cheek sides
-    # and a broad continuous chin, not the previous round ball with eye spheres.
-    q.x *= 1 + 0.035 * math.exp(-((zz + 0.43) / 0.40) ** 2)
-    if zz > 0.22:
-        crown = math.exp(-(q.x / 0.37) ** 4)
-        eye_bumps = math.exp(-((abs(q.x) - 0.51) / 0.27) ** 2)
-        crest = (max(0, min(1, (zz - 0.22) / 0.78))) ** 1.17
-        q.z += crest * (0.088 * eye_bumps - 0.060 * crown)
-    if q.y < 0:
-        q.y *= 1 + 0.075 * math.exp(-((zz + 0.45) / 0.40) ** 2 - (q.x / 0.76) ** 4)
-    return q
+def head_pos(p):
+    return HEAD_C + ROLL @ Vector(p)
 
-parts.append(L.superellipsoid("Head · uninterrupted rounded-square", HEAD_C, HEAD_R, SKIN, coll,
-                              112, 56, n=3.45, ny=2.2, deform=head_deform))
-parts.append(L.ellipsoid("Body · small pear", (0, 0.015, 0.858), (0.375, 0.308, 0.436), SKIN, coll, 56, 28,
-                         deform=lambda p: Vector((p.x * (1 + .15 * max(0, .89 - p.z)),
-                                                  p.y * (1 + .14 * max(0, .89 - p.z)), p.z))))
-parts.append(L.ellipsoid("Body · continuous neck", (0, 0.009, 1.195), (0.315, 0.269, 0.253),
-                         SKIN, coll, 48, 24))
+# Big raised orbital lobes actually change the outer contour; they are remeshed
+# into the cheek and brow and the whites are painted on the resulting surface.
+parts.append(L.superellipsoid("Head · wide low adult silhouette", (0, 0, 0), HEAD_R, SKIN, coll,
+                               112, 56, n=2.58, ny=2.30, deform=head_pos))
 for side in (-1, 1):
-    sx = side
-    elbow = (0.440 * sx, -0.057, 0.988)
-    parts.append(L.tube(f"Arm {side}", [(0.169 * sx, 0.009, 1.211), (0.315 * sx, -0.025, 1.122),
-           elbow, (WRIST.x * sx, WRIST.y, WRIST.z)], [0.121, 0.117, 0.099, 0.085], SKIN, coll, 26))
-    hand_c = Vector((0.584 * sx, -0.098, 0.758))
-    parts.append(L.ellipsoid(f"Palm {side}", hand_c, (0.107, 0.095, 0.104), SKIN, coll, 36, 18,
-                  rot=Matrix.Rotation(math.radians(-24 * side), 3, "Y")))
-    for digit, spread in enumerate((-1.0, 0.0, 1.0)):
-        tip = hand_c + Vector(((0.042 + 0.054 * spread) * sx, -0.03 - 0.025 * abs(spread), -0.065))
-        parts.append(L.ellipsoid(f"Soft finger {side}/{digit}", tip, (0.046, 0.056, 0.069),
-                                SKIN, coll, 24, 12,
-                                rot=Matrix.Rotation(math.radians((-20 - 10 * spread) * side), 3, "Y")))
-    leg_c = Vector((0.171 * sx, 0.006, 0.249))
-    parts.append(L.ellipsoid(f"Leg {side}", leg_c, (0.119, 0.129, 0.265), SKIN, coll, 40, 22,
-                             rot=Matrix.Rotation(math.radians(-5 * side), 3, "Y")))
-    foot_c = Vector((0.187 * sx, -0.121, 0.094))
-    parts.append(L.ellipsoid(f"Wide frog foot {side}", foot_c, (0.152, 0.197, 0.093), SKIN, coll, 44, 22))
-    for k, spread in enumerate((-1.0, 0.0, 1.0)):
-        toe = foot_c + Vector((.078 * spread * sx, -.142 + .028 * abs(spread), -.016))
-        parts.append(L.ellipsoid(f"Round toe {side}/{k}", toe, (0.062, 0.073, 0.058),
-                                 SKIN, coll, 24, 12))
+    cx=.535*side
+    parts.append(L.ellipsoid(f"Integrated orbit {side}", (cx,-.302,.136), (.339,.316,.320),
+                             SKIN, coll, 72, 38,
+                             deform=head_pos))
+parts.append(L.ellipsoid("Wrapped wide lower jaw", (0,-.084,-.200), (.851,.440,.248),
+                         SKIN, coll, 84, 42, deform=head_pos))
 
-body = L.join(parts, "Suwoni · body")
-L.remesh_union(body, voxel=0.0138, smooth_iterations=4, smooth_factor=0.50, mat=SKIN)
-print("body verts", len(body.data.vertices))
+parts.append(L.ellipsoid("Body · tapered adult torso", (.086,.028,1.160), (.335,.254,.477), SKIN, coll, 64, 34,
+                         deform=lambda p: Vector((p.x + .14*(p.z-1.15), p.y, p.z))))
+parts.append(L.ellipsoid("Body · short broad neck", (.116,.034,1.48), (.283,.259,.247),
+                         SKIN, coll, 48, 26))
+arms = {
+ "R": [(-.080,.033,1.425),(-.349,.036,1.521),(-.670,.012,1.684),(-.918,-.026,1.902),(-1.052,-.066,2.155),(-1.076,-.076,2.327)],
+ "L": [(.312,.039,1.444),(.438,.035,1.373),(.466,-.004,1.178),(.508,-.045,.964),(.628,-.092,.786),(.778,-.123,.721)],
+}
+legs = {
+ "R": [(-.030,.029,.890),(-.130,-.065,.669),(-.274,-.164,.504),(-.504,-.242,.419)],
+ "L": [(.204,.019,.916),(.254,.039,.641),(.319,.043,.422),(.366,.003,.238)],
+}
 
-apply_surface(body, SKIN)
+def extremity(name, path, pads, radius, fan, angles):
+    wrist=Vector(path[-1])
+    axis=(wrist-Vector(path[-2])).normalized()
+    across=axis.cross(Vector((0,1,0))).normalized()
+    center=wrist+axis*.017
+    parts.append(L.ellipsoid(name+" · palm", center, pads, SKIN, coll, 36, 22))
+    for i, angle in enumerate(angles):
+        t=math.radians(angle)
+        d=axis*math.cos(t)+across*math.sin(t)
+        base=center+across*(angle/70)*fan*.46+axis*.014
+        tip=center+d*(fan + .010*(1-abs(angle)/65)) + Vector((0,-.022,0))
+        mid=base.lerp(tip,.53)+Vector((0,-.011,0))
+        parts.append(L.tube(f"{name} · digit {i}", (base,mid,tip), (radius,radius*.82,radius*.61), SKIN, coll, 20))
+        parts.append(L.ellipsoid(f"{name} · toe pad {i}",tip,(radius*.86,radius*.71,radius*.86),SKIN,coll,18,12))
 
-# ------------------------------------------------------------------ rig
-bones = [
-    ("hips", (0, 0, 0.55), (0, 0, 0.96), None),
-    ("spine", (0, 0, 0.96), (0, 0, 1.30), "hips", True),
-    ("head", (0, 0, 1.30), (0, 0, 1.865), "spine", True),
-    ("arm.L", tuple(SHOULDER), tuple(WRIST), "spine"),
-    ("hand.L", tuple(WRIST), (0.655, -0.155, 0.715), "arm.L"),
-    ("arm.R", (-SHOULDER.x, SHOULDER.y, SHOULDER.z), (-WRIST.x, WRIST.y, WRIST.z), "spine"),
-    ("hand.R", (-WRIST.x, WRIST.y, WRIST.z), (-0.655, -0.155, 0.715), "arm.R"),
-    ("leg.L", (0.150, 0, 0.50), (0.18, -0.03, 0.10), "hips"),
-    ("leg.R", (-0.150, 0, 0.50), (-0.18, -0.03, 0.10), "hips"),
-]
-arm = L.build_armature("Suwoni · rig", bones, rig_coll)
+for side,path in arms.items():
+    parts.append(L.tube("Long arm "+side,path,[.091,.086,.069,.055,.045,.036],SKIN,coll,32))
+    extremity("Hand "+side,path,(.052,.036,.061),.024,.112,(-58,-20,14,51))
+for side,path in legs.items():
+    parts.append(L.tube("Long leg "+side,path,[.113,.093,.061,.042],SKIN,coll,32))
+    extremity("Foot "+side,path,(.064,.045,.055),.026,.115,(-58,-24,11,49))
 
-L.bind_distance(body, arm, radii={"head": 0.45, "spine": 0.40, "hips": 0.34, "arm.L": 0.31, "arm.R": 0.31,
-                                  "hand.L": 0.17, "hand.R": 0.17, "leg.L": 0.26, "leg.R": 0.26},
-                zones={"head": (-0.9, 0.9, -0.9, 0.9, 1.45, 3.0), "spine": (-0.45, 0.45, -0.5, 0.5, 0.92, 1.45),
-                       "hips": (-0.5, 0.5, -0.5, 0.5, 0.35, 0.92),
-                       "arm.L": (0.0, 0.85, -0.55, 0.35, 0.5, 1.38), "arm.R": (-0.85, 0.0, -0.55, 0.35, 0.5, 1.38),
-                       "hand.L": (0.0, 0.9, -0.6, 0.3, 0.4, 1.05), "hand.R": (-0.9, 0.0, -0.6, 0.3, 0.4, 1.05),
-                       "leg.L": (0.0, 0.45, -0.5, 0.4, 0.0, 0.56), "leg.R": (-0.45, 0.0, -0.5, 0.4, 0.0, 0.56)},
-                smooth_iterations=3, smooth_factor=0.3)
+body = L.join(parts, "Suwoni · continuous adult asymmetrical body")
+L.remesh_union(body, voxel=.012, smooth_iterations=4, smooth_factor=.44, mat=SKIN)
+print("body verts",len(body.data.vertices))
+apply_surface(body,SKIN,HEAD_C,ROLL)
+
+# Rig follows the authored asymmetrical silhouette, rather than sculpting a
+# horizontal T-pose or forcing a symmetric figure onto the reference.
+bones = [("hips",(0,0,.70),(.085,.025,1.04),None),
+         ("spine",(.085,.025,1.04),(.10,.029,1.45),"hips",True),
+         ("head",(.10,.029,1.45),(.075,0,2.12),"spine",True)]
+for side in ("L","R"):
+    path=arms[side]
+    tip=Vector(path[-1])+(Vector(path[-1])-Vector(path[-2])).normalized()*.11
+    bones.extend([
+        ("arm."+side,path[0],path[3],"spine"),
+        ("forearm."+side,path[3],path[5],"arm."+side,True),
+        ("hand."+side,path[5],tip,"forearm."+side,True),
+        ("leg."+side,legs[side][0],legs[side][-1],"hips"),
+    ])
+arm=L.build_armature("Suwoni · adult gesture rig",bones,rig_coll)
+zones={"head":(-1.02,1.16,-.82,.68,1.54,2.53),
+       "spine":(-.30,.44,-.30,.30,1.03,1.56),
+       "hips":(-.32,.43,-.30,.30,.68,1.15),
+       "arm.R":(-1.10,.02,-.3,.27,1.34,2.33),
+       "forearm.R":(-1.18,-.82,-.3,.3,1.8,2.45),
+       "hand.R":(-1.28,-.96,-.3,.3,2.29,2.56),
+       "arm.L":(.30,.72,-.3,.27,.92,1.58),
+       "forearm.L":(.45,.87,-.3,.27,.65,1.01),
+       "hand.L":(.65,.99,-.3,.3,.58,.83),
+       "leg.L":(.1,.63,-.35,.35,.08,1.01),
+       "leg.R":(-.68,.08,-.39,.28,.30,1.01)}
+L.bind_distance(body,arm,radii={"head":.55,"spine":.30,"hips":.26},
+                zones=zones,smooth_iterations=6,smooth_factor=.45)
 # ------------------------------------------------------------------ animations
 anim = L.Animator(arm, scene)
 
-REST_ARM_L = (SHOULDER.x, -0.08, -0.33)
-REST_HAND_L = (0.075, -0.09, -0.135)
 
 
 def idle():
@@ -151,37 +152,28 @@ def happy():
             "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)}}
     anim.pose(0, rest)
     anim.pose(8, {"hips": {"loc": (0, 0, -0.025)}, "spine": {"scale": (1.06, 1.06, 0.93)}, "head": {"rot": (5, 0, 0)},
-                  "arm.L": {"aim": (0.92, -0.25, -0.55)}, "arm.R": {"aim": (-0.92, -0.25, -0.55)}})
+                  "arm.L": {"rot": (-4.25, -4.08, 5.52)}, "arm.R": {"rot": (-4.25, 4.08, -5.52)}})
     anim.pose(18, {"hips": {"loc": (0, 0, 0.18)}, "spine": {"scale": (0.95, 0.95, 1.10)}, "head": {"rot": (-8, 0, 0)},
-                   "arm.L": {"aim": (0.90, -0.30, -0.05)}, "arm.R": {"aim": (-0.90, -0.30, -0.05)},
-                   "hand.L": {"aim": (0.75, -0.55, 0.35)}, "hand.R": {"aim": (-0.75, -0.55, 0.35)}})
+                   "arm.L": {"rot": (-5.10, 7.92, 5.40)}, "arm.R": {"rot": (-5.10, -7.92, -5.40)},
+                   "hand.L": {"rot": (-9.35, 17.52, 4.50)}, "hand.R": {"rot": (-9.35, -17.52, -4.50)}})
     anim.pose(28, {"spine": {"scale": (1.05, 1.05, 0.95)}, "head": {"rot": (3, 0, 3)},
-                   "arm.L": {"aim": (0.95, -0.25, -0.45)}, "arm.R": {"aim": (-0.95, -0.25, -0.45)}})
+                   "arm.L": {"rot": (-4.25, -1.68, 5.70)}, "arm.R": {"rot": (-4.25, 1.68, -5.70)}})
     anim.pose(38, {"hips": {"loc": (0, 0, 0.15)}, "spine": {"scale": (0.96, 0.96, 1.08)}, "head": {"rot": (-7, 0, -3)},
-                   "arm.L": {"aim": (0.92, -0.28, -0.02)}, "arm.R": {"aim": (-0.92, -0.28, -0.02)},
-                   "hand.L": {"aim": (0.78, -0.5, 0.38)}, "hand.R": {"aim": (-0.78, -0.5, 0.38)}})
+                   "arm.L": {"rot": (-4.76, 8.64, 5.52)}, "arm.R": {"rot": (-4.76, -8.64, -5.52)},
+                   "hand.L": {"rot": (-8.50, 18.24, 4.68)}, "hand.R": {"rot": (-8.50, -18.24, -4.68)}})
     anim.pose(50, {"spine": {"scale": (1.03, 1.03, 0.97)}, "head": {"rot": (2, 0, 0)},
-                   "arm.L": {"aim": (0.95, -0.25, -0.5)}, "arm.R": {"aim": (-0.95, -0.25, -0.5)}})
+                   "arm.L": {"rot": (-4.25, -2.88, 5.70)}, "arm.R": {"rot": (-4.25, 2.88, -5.70)}})
     anim.pose(62, rest)
     return anim.finish(62, "Happy")
 
 
 def wave():
     anim.start("Wave")
-    anim.pose(0, {"arm.L": {"rot": (0, 0, 0)}, "hand.L": {"rot": (0, 0, 0)}, "head": {"rot": (0, 0, 0)},
-                  "spine": {"rot": (0, 0, 0)}})
-    anim.pose(14, {"arm.L": {"aim": (0.88, -0.25, -0.05)}, "hand.L": {"aim": (0.72, -0.45, 0.52)},
-                   "head": {"rot": (-2, 5, 5)}, "spine": {"rot": (0, 2, 2)}})
-    anim.pose(24, {"arm.L": {"aim": (0.85, -0.25, -0.10)}, "hand.L": {"aim": (0.45, -0.75, 0.48)},
-                   "head": {"rot": (-3, 5, 7)}})
-    anim.pose(34, {"arm.L": {"aim": (0.92, -0.25, 0.02)}, "hand.L": {"aim": (0.88, -0.35, 0.32)},
-                   "head": {"rot": (-2, 5, 4)}})
-    anim.pose(44, {"arm.L": {"aim": (0.85, -0.25, -0.10)}, "hand.L": {"aim": (0.45, -0.75, 0.48)},
-                   "head": {"rot": (-3, 5, 7)}})
-    anim.pose(56, {"arm.L": {"aim": (0.80, -0.25, -0.30)}, "hand.L": {"aim": (0.60, -0.55, -0.20)},
-                   "head": {"rot": (-1, 3, 2)}})
-    anim.pose(72, {"arm.L": {"rot": (0, 0, 0)}, "hand.L": {"rot": (0, 0, 0)}, "head": {"rot": (0, 0, 0)},
-                   "spine": {"rot": (0, 0, 0)}})
+    for frame, y, roll in ((0,0,0),(12,-8,4),(23,13,-5),(33,-11,7),(44,12,-4),(56,0,0),(72,0,0)):
+        anim.pose(frame, {"arm.R":{"rot":(0,y*.24,0)},
+                          "forearm.R":{"rot":(0,y*.48,0)},
+                          "hand.R":{"rot":(0,y,roll)},
+                          "head":{"rot":(0,roll*.25,roll*.30)}})
     return anim.finish(72, "Wave")
 
 
@@ -190,13 +182,13 @@ def shy():
     anim.pose(0, {"head": {"rot": (0, 0, 0)}, "spine": {"rot": (0, 0, 0), "scale": (1, 1, 1)},
                   "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)}, "hips": {"loc": (0, 0, 0)}})
     anim.pose(18, {"head": {"rot": (10, 0, -4)}, "spine": {"rot": (4, 4, 0), "scale": (0.985, 0.985, 0.975)},
-                   "arm.L": {"aim": (0.42, -0.80, -0.42)}, "arm.R": {"aim": (-0.42, -0.80, -0.42)},
+                   "arm.L": {"rot": (-13.60, -0.96, 2.52)}, "arm.R": {"rot": (-13.60, 0.96, -2.52)},
                    "hips": {"loc": (0, 0, -0.02)}})
     anim.pose(38, {"head": {"rot": (11, 0, 6)}, "spine": {"rot": (5, -4, 0), "scale": (0.98, 0.98, 0.97)},
-                   "arm.L": {"aim": (0.36, -0.85, -0.38)}, "arm.R": {"aim": (-0.36, -0.85, -0.38)},
+                   "arm.L": {"rot": (-14.45, 0.00, 2.16)}, "arm.R": {"rot": (-14.45, -0.00, -2.16)},
                    "hips": {"loc": (0, 0, -0.025)}})
     anim.pose(58, {"head": {"rot": (10, 0, -4)}, "spine": {"rot": (4, 4, 0), "scale": (0.985, 0.985, 0.975)},
-                   "arm.L": {"aim": (0.42, -0.80, -0.42)}, "arm.R": {"aim": (-0.42, -0.80, -0.42)},
+                   "arm.L": {"rot": (-13.60, -0.96, 2.52)}, "arm.R": {"rot": (-13.60, 0.96, -2.52)},
                    "hips": {"loc": (0, 0, -0.02)}})
     anim.pose(80, {"head": {"rot": (0, 0, 0)}, "spine": {"rot": (0, 0, 0), "scale": (1, 1, 1)},
                    "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)}, "hips": {"loc": (0, 0, 0)}})
@@ -210,12 +202,12 @@ def surprised():
                   "hand.R": {"rot": (0, 0, 0)}})
     anim.pose(4, {"hips": {"loc": (0, 0, -0.03)}, "spine": {"scale": (1.07, 1.07, 0.92)}, "head": {"rot": (7, 0, 0)}})
     anim.pose(12, {"hips": {"loc": (0, 0, 0.23)}, "spine": {"scale": (0.92, 0.92, 1.12)}, "head": {"rot": (-15, 0, 0)},
-                   "arm.L": {"aim": (0.85, -0.45, -0.20)}, "arm.R": {"aim": (-0.85, -0.45, -0.20)},
-                   "hand.L": {"aim": (0.65, -0.75, 0.10)}, "hand.R": {"aim": (-0.65, -0.75, 0.10)}})
+                   "arm.L": {"rot": (-7.65, 4.32, 5.10)}, "arm.R": {"rot": (-7.65, -4.32, -5.10)},
+                   "hand.L": {"rot": (-12.75, 11.52, 3.90)}, "hand.R": {"rot": (-12.75, -11.52, -3.90)}})
     anim.pose(22, {"hips": {"loc": (0, 0, 0.07)}, "spine": {"scale": (1.0, 1.0, 1.0)}, "head": {"rot": (-6, 0, -4)},
-                   "arm.L": {"aim": (0.92, -0.30, -0.25)}, "arm.R": {"aim": (-0.92, -0.30, -0.25)}})
+                   "arm.L": {"rot": (-5.10, 3.12, 5.52)}, "arm.R": {"rot": (-5.10, -3.12, -5.52)}})
     anim.pose(32, {"hips": {"loc": (0, 0, 0.05)}, "head": {"rot": (-5, 0, 4)},
-                   "arm.L": {"aim": (0.95, -0.25, -0.18)}, "arm.R": {"aim": (-0.95, -0.25, -0.18)}})
+                   "arm.L": {"rot": (-4.25, 4.80, 5.70)}, "arm.R": {"rot": (-4.25, -4.80, -5.70)}})
     anim.pose(46, {"head": {"rot": (0, 0, 0)}, "spine": {"scale": (1, 1, 1)},
                    "arm.L": {"rot": (0, 0, 0)}, "arm.R": {"rot": (0, 0, 0)}, "hand.L": {"rot": (0, 0, 0)},
                    "hand.R": {"rot": (0, 0, 0)}})
@@ -228,10 +220,10 @@ arm.animation_data.action = actions[0]
 scene.frame_set(0)
 
 # ------------------------------------------------------------------ studio + export
-studio_coll = L.collection("02 · Studio")
+studio_coll = L.collection("03 · Studio")
 plinth_mat = L.material("Studio / Warm pearl", L.srgb(0xE8E6DD), roughness=0.6)
 floor_mat = L.material("Studio / Sage", L.srgb(0xB9C2AE), roughness=0.9)
-bpy.ops.mesh.primitive_cylinder_add(vertices=120, radius=1.55, depth=0.17, location=(0, 0, -0.086))
+bpy.ops.mesh.primitive_cylinder_add(vertices=120, radius=1.55, depth=0.17, location=(0, 0, 0.042))
 plinth = bpy.context.active_object
 plinth.name = "Ceramic display plinth"
 for c in plinth.users_collection:
@@ -241,7 +233,7 @@ plinth.data.materials.append(plinth_mat)
 bpy.context.view_layer.objects.active = plinth
 bpy.ops.object.shade_smooth()
 
-bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, -0.172))
+bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, -0.044))
 floor = bpy.context.active_object
 floor.name = "Cyclorama floor"
 for c in floor.users_collection:
@@ -251,8 +243,8 @@ floor.data.materials.append(floor_mat)
 
 scene.render.resolution_x = scene.render.resolution_y = 960
 scene.cycles.samples = 48
-studio.camera("Hero CAMERA", (0, 0, 1.42), 26, 10, 3.55)
-studio.camera("Front CAMERA", (0, 0, 1.32), 0, 0, 3.30)
+studio.camera("Hero CAMERA", (-.12, 0, 1.30), -11, 3, 3.10)
+studio.camera("Front CAMERA", (-.12, 0, 1.30), 0, 0, 3.10)
 studio.camera("Side CAMERA", (0, 0, 1.32), 90, 0, 3.30)
 studio.camera("Back CAMERA", (0, 0, 1.32), 180, 0, 3.30)
 studio.area("Key · silk", (-2.6, -3.4, 4.2), (0, 0, 1.5), 150, 3.0, (1.0, 0.95, 0.88))

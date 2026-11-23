@@ -8,11 +8,11 @@ import bpy
 import numpy as np
 
 N = 1536
-X0, X1 = -1.16, 1.16
-Z0, Z1 = -0.09, 2.51
+X0, X1 = -1.39, 1.13
+Z0, Z1 = -.07, 2.62
 U0, U1 = 16 / N, (N - 32) / N
-PALETTE = dict(skin=(139,199,132), deep=(117,168,107), cream=(242,235,165),
-               ink=(79,77,77), blush=(247,199,176), coral=(230,148,118), white=(255,252,244))
+PALETTE = dict(skin=(83,168,83), jade=(43,148,104), lime=(125,184,75), cream=(237,226,114),
+               warm=(227,185,76), iris=(87,67,45), ink=(45,37,34), white=(255,254,240), highlight=(255,255,252))
 
 def png_chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
@@ -22,7 +22,10 @@ def ink_texture():
     x = (X0 + (u - U0) * (X1-X0) / (U1-U0))[None, :]
     z = (Z1 - (np.arange(N, dtype=np.float32) + .5) * (Z1-Z0) / N)[:, None]
     rgba = np.empty((N, N, 3), dtype=np.float32)
-    rgba[:] = PALETTE['skin']
+    level = np.clip((z-1.62)/.54,0,1)[...,None]
+    body_level = np.clip((z-.23)/1.35,0,1)[...,None]
+    low=np.asarray(PALETTE['jade'])+(np.asarray(PALETTE['skin'])-np.asarray(PALETTE['jade']))*body_level*.64
+    rgba[:] = low*(1-level)+np.asarray(PALETTE['lime'])*level
 
     def paint(key, distance):
         # One to two texels of analytic anti-aliasing preserves clean curves.
@@ -34,27 +37,27 @@ def ink_texture():
         c,s = math.cos(tilt),math.sin(tilt)
         return ((np.abs((c*a+s*b)/rx)**exp+np.abs((-s*a+c*b)/rz)**exp)**(1/exp)-1) * min(rx,rz)
 
-    def jaw(rx, rz, cz):
-        t = np.minimum(np.abs(x/rx),1)
-        return np.maximum(oval(0,cz,rx,rz,exp=2.9),z-cz-.132-.086*t*t)
-
-    paint('deep', jaw(.746,.242,1.573))
-    paint('cream', jaw(.733,.232,1.580))
-    t = np.minimum(np.abs(x/.479),1)
-    ms = z-1.649
-    smile = np.maximum(np.maximum(ms-(.064+.046*t*t),(-.118*np.sqrt(1-t*t)+.103*t*t)-ms),np.abs(x)-.479)
-    paint('ink', smile)
-    paint('coral',np.maximum(oval(0,1.579,.208,.070), smile))
-
+    # Head texture uses original local X/Z, after inverse geometric roll.
+    # The jaw attaches to the cheek contour but excludes the reverse gutter.
+    taper = np.minimum(np.abs(x/.90),1)
+    jaw_center = 1.915 - .202 + .027*taper**3
+    jd=((np.abs(x/.875)**3 + np.abs((z-jaw_center)/.176)**2.7)**(1/2.7)-1)*.18
+    # Broad bean-shaped lower jaw: warm sides, soft lemon center.
+    paint('warm',jd)
+    paint('cream',np.maximum(jd+.003, oval(0,1.71,.871,.222,exp=2.50)))
     for side in (-1,1):
-        tilt = math.radians(-9*side)
-        paint('deep',oval(.466*side,2.002,.284,.300,tilt,2.20))
-        paint('white',oval(.466*side,2.006,.272,.286,tilt,2.20))
-        paint('ink',oval(.459*side,2.008,.217,.241,tilt,2.15))
-        paint('white',oval(.459*side-.061,2.106,.043,.049,math.radians(-19)))
-        paint('blush',oval(.609*side,1.678,.094,.082,math.radians(12*side)))
-        paint('ink',oval(.063*side,1.802,.011,.017,math.radians(-12*side)))
-    paint('cream',oval(0,.857,.228,.255,exp=2.22))
+        # Real brow protrusion persists from the side; these masks only color it.
+        tilt=math.radians(-8)
+        cx=.553*side
+        paint('white',oval(cx,2.035,.305,.288,tilt,2.05))
+        px=cx+.067; pz=2.043
+        paint('iris',oval(px,pz,.158,.194,tilt,2.02))
+        paint('ink',oval(px+.015,pz+.013,.112,.156,tilt))
+        paint('highlight',oval(px-.042,pz+.088,.035,.045,tilt))
+        paint('highlight',oval(px+.066,pz-.068,.009,.012,tilt))
+        paint('jade',oval(.050*side,1.971,.013,.020,math.radians(-12*side)))
+        paint('warm',np.maximum(oval(.719*side,1.72,.101,.085),jd))
+    paint('cream',oval(.012,1.059,.212,.243,math.radians(-24),2.15))
     rgb = np.round(rgba).astype(np.uint8)
     data = zlib.compress(b''.join(b'\0'+row.tobytes() for row in rgb), 8)
     payload = b'\x89PNG\r\n\x1a\n'+png_chunk(b'IHDR',struct.pack('>2I5B',N,N,8,2,0,0,0))+png_chunk(b'IDAT',data)+png_chunk(b'IEND',b'')
@@ -68,18 +71,39 @@ def ink_texture():
         image.filepath = '//suwoni-authored-colors.png'
         return image
 
-def apply_surface(obj, mat):
+def apply_surface(obj, mat, head_center, head_roll):
     """Place color on the body mesh itself, with no floating decal geometry."""
     mesh = obj.data
     uv = mesh.uv_layers.new(name='Continuous mascot paint').data
+    inv = head_roll.inverted()
     for poly in mesh.polygons:
-        # Both charts share the same green at the seam. The outer gutter is
-        # reserved for the reverse side; no front markings can mirror onto it.
-        front = poly.center.y < 0
+        mid = poly.center
+        pos = inv @ (mid-head_center)
+        head = (pos.z > -.46 and abs(pos.x)<.97 and mid.z>1.47)
+        front = mid.y < -.13 if head else mid.y < -.045 and mid.z < 1.42
         for i in poly.loop_indices:
             co=mesh.vertices[mesh.loops[i].vertex_index].co
-            u=U0+(U1-U0)*(co.x-X0)/(X1-X0) if front else 1-12/N
-            v=(co.z-Z0)/(Z1-Z0)
+            x,z=co.x,co.z
+            if head:
+                loc = inv @ (co-head_center)
+                x,z=loc.x,head_center.z+loc.z
+                if z > 1.83:
+                    # Lateral projection expands radially around each painted
+                    # eye (never slides a green brow across the eye artwork).
+                    sign=math.copysign(1,x)
+                    fade=max(0, min(1, (z-1.83)/.11))
+                    depth=max(0, min(1, (co.y+.455)/.32))
+                    magnify=1+1.95*depth**1.35*fade
+                    x=sign*max(.005,.553+(abs(x)-.553)*magnify)
+                    z=2.035+(z-2.035)*magnify
+                else:
+                    # Fade the jaw edge through its lower boundary before the
+                    # rear chart, keeping a continuous yellow rim in profile.
+                    z -= max(0, min(1, (co.y+.32)/.19))**2*.065
+                    if abs(x) > .67:
+                        x += math.copysign(max(0,co.y+.25)*.69,x)
+            u=U0+(U1-U0)*(x-X0)/(X1-X0) if front else 1-12/N
+            v=(z-Z0)/(Z1-Z0)
             uv[i].uv=(max(0,min(1,u)),max(0,min(1,v)))
     nodes=mat.node_tree.nodes
     base=nodes.get('Principled BSDF')
