@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three';
-import {software} from './software.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const cities={
@@ -16,12 +15,12 @@ const motions=[
   {clip:'Surprised',label:'놀람'},
 ];
 const by=id=>document.getElementById(id);
-const canvas=by('viewport'), state=by('state'), motionsBar=by('motions');
+const canvas=by('viewport'), resetButton=by('reset'), state=by('state'), motionsBar=by('motions');
 const dark=matchMedia('(prefers-color-scheme: dark)');
 let renderer,scene,camera,controls,plate,floor,subject,observer,current,epoch=0,queued=false;
 let mixer=null,activeAction=null,motionButtons=[],looping=false;
 const defaultCamera=[4.1,2.65,6.3];
-function render(){if(!renderer||canvas.hidden||by('studio').hidden||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(renderer&&!by('studio').hidden)renderer.render(scene,camera);});}
+function render(){if(!renderer||canvas.hidden||by('studio').hidden||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(renderer&&!canvas.hidden&&!by('studio').hidden)renderer.render(scene,camera);});}
 function tick(){
  if(!renderer||canvas.hidden||by('studio').hidden||!mixer){looping=false;return;}
  requestAnimationFrame(tick);
@@ -34,15 +33,15 @@ function reset(){if(!controls)return;camera.position.set(...defaultCamera);contr
 function bulb(color,intensity,pos){const lamp=new T.DirectionalLight(color,intensity);lamp.position.set(...pos);scene.add(lamp);return lamp;}
 function init(){
  if(renderer)return;
- try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});}catch{renderer=software(canvas);}
- canvas.dataset.renderer=renderer.isSoftware?'cpu':'webgl';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
+ renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
+ canvas.dataset.renderer='webgl';renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.65));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;
  scene=new T.Scene();camera=new T.PerspectiveCamera(36,1,.1,40);
  controls=new OrbitControls(camera,canvas);controls.enablePan=false;controls.enableDamping=false;controls.minDistance=2.9;controls.maxDistance=11;controls.maxPolarAngle=Math.PI*.505;
  controls.addEventListener('change',render);scene.add(new T.HemisphereLight(0xf1f7ff,0xcec4ad,2));
  const key=bulb(0xffeadb,3,[-3,6,5]);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.camera.left=-3;key.shadow.camera.right=3;key.shadow.camera.top=3;key.shadow.camera.bottom=-3;key.shadow.bias=-.0003;
  bulb(0xc5d4ff,1,[4,3,1]);bulb(0xfce8ff,1.25,[2,4,-3]);
- floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.18;floor.receiveShadow=true;floor.userData.softwareSkip=true;scene.add(floor);
+ floor=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.18;floor.receiveShadow=true;scene.add(floor);
  plate=new T.Mesh(new T.CylinderGeometry(1.57,1.63,.17,120),new T.MeshStandardMaterial({color:0xbababa,roughness:.72}));plate.position.y=-.081;plate.receiveShadow=true;scene.add(plate);
  observer=new ResizeObserver(size);observer.observe(canvas);reset();
 }
@@ -135,14 +134,26 @@ async function route(){
  by('cities').hidden=Boolean(city);by('studio').hidden=!city;
  if(!city){current=null; clear();document.title='도시 캐릭터';return;}
  current=id;delete canvas.dataset.model;by('city-title').textContent=city.name;by('source').href=city.ref;document.title=city.name;
- try{init();}catch{state.value='이 브라우저에서 WebGL을 열 수 없어요.';return;}
+ try{init();if(renderer.getContext().isContextLost())throw Error('WebGL context lost');}
+ catch{hide3D();return;}
+ canvas.hidden=false;resetButton.hidden=false;
  clear();palette();size();
  state.value='불러오는 중';
  try{await builtin(id,request);}catch{
   if(request===epoch&&current===id)state.value='캐릭터를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.';
  }
 }
-by('reset').addEventListener('click',reset);
+// WebGL이 없거나 끊겼으면 캔버스 대신 도시 탐색만 남긴다.
+function hide3D(){
+ canvas.hidden=true;resetButton.hidden=true;delete canvas.dataset.model;
+ clear();state.value='이 브라우저에서 3D를 표시할 수 없어요.';
+}
+resetButton.addEventListener('click',reset);
+canvas.addEventListener('webglcontextlost',event=>{
+ event.preventDefault();++epoch;
+ if(current)hide3D();
+});
+canvas.addEventListener('webglcontextrestored',()=>queueMicrotask(()=>{if(current)void route();}));
 canvas.addEventListener('keydown',e=>{
  if(!controls||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','Home'].includes(e.key))return;
  e.preventDefault();if(e.key==='Home'){reset();return;}

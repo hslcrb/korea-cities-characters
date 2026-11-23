@@ -55,7 +55,6 @@ tooling/check-render.py      정면, 사선, 측면, 후면과 모션 중간 프
 tooling/studio.py            카메라와 조명이 있는 검수 스튜디오
 tooling/demo.py              프리미티브만 쓰는 독립 예제 (파란 토러스 매듭)
 web/src/viewer.js            Three.js 장면, 라우팅, 모션 UI, GLB 검증
-web/src/software.js          WebGL을 못 쓸 때의 Canvas 2D 소프트웨어 렌더러
 web/models/suwon.glb         뷰어가 자동으로 불러오는 수원이
 web/models/goyang.glb        뷰어가 자동으로 불러오는 고양고양이
 suwon.glb, goyang.glb        같은 모델의 루트 원본
@@ -116,7 +115,7 @@ Cloudflare Pages 프로젝트 `krcitychars`가 이 저장소의 `main` 브랜치
 | 출력 디렉터리 | `web/dist` |
 | 사용자 도메인 | `krcitychars.rhee.life`, DNS `CNAME`이 `krcitychars.pages.dev`를 가리킴 |
 
-`main`에 푸시하면 새 배포가 만들어집니다. 저장소 루트의 `README.md`와 `docs/`는 빌드 출력에 들어가지 않으므로 문서 변경이 사이트 동작에 영향을 주지 않습니다. `index.html`의 스크립트 주소에는 캐시 갱신용 `?v=3`가 붙어 있습니다.
+`main`에 푸시하면 새 배포가 만들어집니다. 저장소 루트의 `README.md`와 `docs/`는 빌드 출력에 들어가지 않으므로 문서 변경이 사이트 동작에 영향을 주지 않습니다. `index.html`의 스크립트 주소에는 캐시 갱신용 `?v=4`가 붙어 있습니다.
 
 ## 검증
 
@@ -131,7 +130,7 @@ Cloudflare Pages 프로젝트 `krcitychars`가 이 저장소의 `main` 브랜치
 
 - 팔꿈치와 무릎 중간 본이 없어, 팔을 크게 올리면 표면이 조금 구겨지거나 머리 뒤로 가려집니다. 그래서 인사 모션의 각도를 낮춰 잡았습니다.
 - 모델은 공개된 2D 자료와 3D 이미지를 관찰해 만든 근사입니다. 실제 3D 깊이, 재질 광택, 공식 색의 렌더 값을 정확히 재현하지 않습니다.
-- WebGL2를 못 쓰는 브라우저에서는 Canvas 2D 소프트웨어 렌더러로 떨어집니다. 형태는 보이지만 물리 기반 재질과 그림자 품질은 낮습니다.
+- WebGL2가 없는 브라우저에서는 3D 캔버스와 조작 버튼을 숨깁니다. 도시 목록과 공식 자료 링크는 그대로 사용할 수 있습니다.
 - Pages가 없는 경로에도 `index.html`을 200으로 돌려주기 때문에, 모델 파일이 없을 때 HTML이 대신 오더라도 GLB 검사에서 거르고, 다른 물체를 표시하지 않고 재시도 안내를 보여줍니다.
 
 ## 참여와 라이선스
