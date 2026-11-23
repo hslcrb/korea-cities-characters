@@ -22,8 +22,10 @@ globalThis.createImageBitmap = async blob => {
     return {width, height, close() {}};
 };
 
-const clips = ['Happy', 'Idle', 'Shy', 'Surprised', 'Wave'];
+const sharedClips = ['Happy', 'Idle', 'Shy', 'Surprised', 'Wave'];
+const suwonClips = ['Bow', 'Crouch', 'Jump', 'Run', 'Walk'];
 for (const id of ['suwon', 'goyang']) {
+    const clips = [...sharedClips, ...(id === 'suwon' ? suwonClips : [])].sort();
     const bytes = readFileSync(new URL(`../${id}.glb`, import.meta.url));
     const liveCopy = readFileSync(new URL(`../web/models/${id}.glb`, import.meta.url));
     assert.ok(bytes.equals(liveCopy), `${id}: root and static copy differ`);
@@ -44,11 +46,12 @@ for (const id of ['suwon', 'goyang']) {
         if (!object.isSkinnedMesh) return;
         skins++;
         if (object.material.map?.image?.width > 0) mappedSkins++;
-        assert.equal(object.skeleton.bones.length, 11);
+        assert.equal(object.skeleton.bones.length, id === 'suwon' ? 15 : 11);
     });
     assert.ok(skins > 0);
     if (json.images?.length) assert.ok(mappedSkins > 0, `${id}: embedded map not loaded on a skinned mesh`);
     const mixer = new AnimationMixer(gltf.scene);
+    const positions = new Map();
     for (const clip of gltf.animations) {
         const action = mixer.clipAction(clip).reset().play();
         mixer.update(clip.duration * 0.45);
@@ -56,7 +59,44 @@ for (const id of ['suwon', 'goyang']) {
         gltf.scene.updateMatrixWorld(true);
         const size = new Box3().setFromObject(gltf.scene, true).getSize(new Vector3());
         assert.ok(size.toArray().every(value => Number.isFinite(value) && value > 0), clip.name);
+        const sample = Object.fromEntries(['handR','handL','head','footR','footL'].map(name => {
+            const joint = gltf.scene.getObjectByName(name);
+            return [name, joint?.getWorldPosition(new Vector3())];
+        }));
+        positions.set(clip.name, {sample, size});
         action.stop();
+    }
+    if (id === 'suwon') {
+        const idle = positions.get('Idle').sample;
+        const raised = positions.get('Wave').sample;
+        assert.ok(idle.handR && idle.handL && idle.head, 'Suwoni hand/head nodes');
+        assert.ok(idle.head.y - Math.max(idle.handR.y, idle.handL.y) > 0.7, 'Idle must visibly lower both hands');
+        assert.ok(raised.handR.y - idle.handR.y > 1.0, 'Wave must raise the greeting hand');
+        const crouch = positions.get('Crouch');
+        assert.ok(crouch.size.y < positions.get('Idle').size.y - 0.12, 'Crouch must have a lower body silhouette');
+        const airborne = positions.get('Jump').sample;
+        assert.ok(Math.min(airborne.footL.y, airborne.footR.y) - Math.max(idle.footL.y, idle.footR.y) > 0.16, 'Jump must lift both feet');
+        const trajectory = (name, phase) => {
+            const clip = gltf.animations.find(c => c.name === name);
+            const action = mixer.clipAction(clip).reset().play();
+            mixer.update(clip.duration * phase);
+            gltf.scene.updateMatrixWorld(true);
+            const foot = side => gltf.scene.getObjectByName('foot'+side).getWorldPosition(new Vector3());
+            const a = foot('L'), b = foot('R');
+            const bottom = new Box3().setFromObject(gltf.scene, true).min.y;
+            action.stop();
+            return { stride: a.z - b.z, bottom };
+        };
+        for (const name of ['Walk', 'Run']) {
+            const a = trajectory(name, 0), b = trajectory(name, 0.50);
+            assert.ok(Math.abs(a.stride - b.stride) > .4 && a.stride * b.stride < 0, name + ' must alternate the feet');
+        }
+        const floor = trajectory('Idle', 0).bottom;
+        for(const name of ['Idle','Wave','Walk','Run','Jump','Crouch','Bow','Happy','Shy','Surprised']){
+            const min = Math.min(...Array.from({length:9}, (_,i)=>trajectory(name,i/9).bottom))-floor;
+            console.log(name, "minimum floor offset at 9 samples:", min.toFixed(4));
+            assert.ok(min > -.08, name + ' must not visibly sink into the plinth');
+        }
     }
     console.log(`${id}: ${bytes.length} B; ${json.meshes.length} meshes; ${clips.length} clips; sha256 ${createHash('sha256').update(bytes).digest('hex')}`);
 }
