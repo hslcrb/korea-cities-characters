@@ -7,8 +7,8 @@ h1{font-size:clamp(22px,4vw,36px);line-height:1.12;margin:0 0 24px;letter-spacin
 .city{min-height:116px;border:1px solid var(--line);border-radius:19px;display:flex;justify-content:center;flex-direction:column;gap:.2rem;padding:22px 26px;background:var(--tile)}
 .city:hover{border-color:var(--accent)}.city span{font-size:26px;font-weight:750;letter-spacing:-.06em}.city small,.bottom{color:var(--muted)}
 .bar,.bar>div,.bottom{display:flex;justify-content:space-between;align-items:center;gap:12px}.bar{flex-wrap:wrap;margin-bottom:14px}.bar h1{font-size:25px;margin:0}.bar a{font-size:25px}
-.actions label,.actions button{font:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--line);background:var(--tile);color:var(--fg);border-radius:9px;cursor:pointer;white-space:nowrap}
-#file{position:absolute;width:1px;height:1px;opacity:0}#studio:has(#file:focus-visible) label,:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.actions button{font:inherit;font-size:13px;padding:8px 11px;border:1px solid var(--line);background:var(--tile);color:var(--fg);border-radius:9px;cursor:pointer;white-space:nowrap}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 canvas{width:100%;height:clamp(360px,67vh,720px);height:clamp(360px,67svh,720px);border-radius:20px;display:block;touch-action:none;background:#c1b7cb;cursor:grab}canvas:active{cursor:grabbing}
 .bottom{font-size:13px;margin-top:12px}.bottom a{flex:none;text-decoration:underline;text-underline-offset:3px}
 #motions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -16,4 +16,4 @@ canvas{width:100%;height:clamp(360px,67vh,720px);height:clamp(360px,67svh,720px)
 #motions button:hover{border-color:var(--accent)}
 #motions button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
 @media(prefers-color-scheme:dark){#motions button[aria-pressed="true"]{color:#141416}}
-@media(max-width:530px){nav{grid-template-columns:1fr}.city{min-height:84px}.bar h1{font-size:21px}.actions{gap:6px}.actions label,.actions button{padding:7px 8px}canvas{height:max(360px,58svh)}}
+@media(max-width:530px){nav{grid-template-columns:1fr}.city{min-height:84px}.bar h1{font-size:21px}.actions{gap:6px}.actions button{padding:7px 8px}canvas{height:max(360px,58svh)}}

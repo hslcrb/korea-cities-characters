@@ -16,11 +16,10 @@ const motions=[
   {clip:'Surprised',label:'놀람'},
 ];
 const by=id=>document.getElementById(id);
-const canvas=by('viewport'), file=by('file'), state=by('state'), motionsBar=by('motions');
+const canvas=by('viewport'), state=by('state'), motionsBar=by('motions');
 const dark=matchMedia('(prefers-color-scheme: dark)');
 let renderer,scene,camera,controls,plate,floor,subject,observer,current,epoch=0,queued=false;
 let mixer=null,activeAction=null,motionButtons=[],looping=false;
-const files=new Map();
 const defaultCamera=[4.1,2.65,6.3];
 function render(){if(!renderer||canvas.hidden||by('studio').hidden||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(renderer&&!by('studio').hidden)renderer.render(scene,camera);});}
 function tick(){
@@ -58,10 +57,6 @@ function clear(){
  if(mixer){mixer.stopAllAction();mixer=null;}
  activeAction=null;looping=false;setMotionButtons([]);
  if(subject){scene.remove(subject);dispose(subject);subject=null;}
-}
-function sample(){
- const group=new T.Group(),ring=new T.Mesh(new T.TorusKnotGeometry(.63,.19,144,16,2,3),new T.MeshStandardMaterial({color:0x3456bb,roughness:.39,metalness:.08}));
- ring.castShadow=true;ring.receiveShadow=true;ring.position.y=1.16;ring.rotation.set(.35,-.2,.55);group.add(ring);return group;
 }
 function present(o,animations){
  clear();const group=new T.Group(),box=new T.Box3().setFromObject(o),d=box.getSize(new T.Vector3()),p=box.getCenter(new T.Vector3());
@@ -121,41 +116,32 @@ export function validateGlb(bytes){
  if([...j.buffers??[],...j.images??[]].some(x=>typeof x.uri==='string'))throw Error('external resources');
  return j;
 }
-async function loadBlob(blob, id, request){
- try{
-  if(blob.size>cap)throw Error('size');const buf=await blob.arrayBuffer();validateGlb(buf);
-  const gltf=await new GLTFLoader().parseAsync(buf,'');
-  if(request!==epoch||current!==id){dispose(gltf.scene);return;}
-  present(gltf.scene,gltf.animations);
-  canvas.dataset.model='loaded';state.value='';
- }catch{if(request===epoch) state.value='이 GLB를 열 수 없어요. 12MB 이하의 단일 GLB를 선택하세요.';}
-}
+// Only the repository's two known models can be loaded by this viewer.
 async function builtin(id,request){
- try{
-  const res=await fetch(`./models/${id}.glb`,{cache:'no-cache'});
-  if(!res.ok)return false;const blob=await res.blob();
-  if(request!==epoch||current!==id)return false;
-  state.value='불러오는 중';await loadBlob(blob,id,request);
-  return request===epoch&&current===id&&canvas.dataset.model==='loaded';
- }catch{return false;}
+ const res=await fetch(`./models/${id}.glb`,{cache:'no-cache'});
+ if(!res.ok)throw Error('model request failed');
+ const blob=await res.blob();
+ if(request!==epoch||current!==id)return;
+ if(blob.size>cap)throw Error('size');
+ const buf=await blob.arrayBuffer();
+ validateGlb(buf);
+ const gltf=await new GLTFLoader().parseAsync(buf,'');
+ if(request!==epoch||current!==id){dispose(gltf.scene);return;}
+ present(gltf.scene,gltf.animations);
+ canvas.dataset.model='loaded';state.value='';
 }
 async function route(){
  const id=location.hash.slice(1),city=Object.hasOwn(cities,id)?cities[id]:null, request=++epoch;
  by('cities').hidden=Boolean(city);by('studio').hidden=!city;
  if(!city){current=null; clear();document.title='도시 캐릭터';return;}
- current=id;delete canvas.dataset.model;by('city-title').textContent=city.name;by('source').href=city.ref;document.title=city.name;file.value='';
+ current=id;delete canvas.dataset.model;by('city-title').textContent=city.name;by('source').href=city.ref;document.title=city.name;
  try{init();}catch{state.value='이 브라우저에서 WebGL을 열 수 없어요.';return;}
  clear();palette();size();
- if(files.has(id)){state.value='불러오는 중';await loadBlob(files.get(id),id,request);return;}
  state.value='불러오는 중';
- if(await builtin(id,request))return;
- if(request!==epoch||current!==id)return;
- state.value='예제 · 캐릭터는 GLB 열기';subject=sample();scene.add(subject);reset();render();
+ try{await builtin(id,request);}catch{
+  if(request===epoch&&current===id)state.value='캐릭터를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.';
+ }
 }
-function choose(p){if(!p||!current||!renderer)return;if(!/\.glb$/i.test(p.name)||p.size>cap){state.value='12MB 이하의 GLB를 선택하세요.';return;}files.set(current,p);state.value='불러오는 중';void loadBlob(p,current,++epoch);}
-file.addEventListener('change',()=>choose(file.files[0]));
-canvas.addEventListener('dragover',e=>e.preventDefault());
-canvas.addEventListener('drop',e=>{e.preventDefault();choose(e.dataTransfer.files[0]);});
 by('reset').addEventListener('click',reset);
 canvas.addEventListener('keydown',e=>{
  if(!controls||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','Home'].includes(e.key))return;
