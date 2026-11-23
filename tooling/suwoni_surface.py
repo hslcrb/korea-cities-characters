@@ -7,12 +7,14 @@ from pathlib import Path
 import bpy
 import numpy as np
 
+from suwoni_face import MOUTH_Z
+
 N = 1536
 X0, X1 = -1.39, 1.13
 Z0, Z1 = -.07, 2.62
 U0, U1 = 16 / N, (N - 32) / N
 PALETTE = dict(skin=(83,168,83), jade=(43,148,104), lime=(113,170,74), cream=(226,214,110),
-               warm=(227,185,76), iris=(94,76,56), ink=(54,44,37), rim=(176,191,110), white=(240,236,220), highlight=(255,255,252))
+               warm=(227,185,76), iris=(94,76,56), ink=(54,44,37), rim=(176,191,110), white=(240,236,220), highlight=(255,255,252), mouth=(85,70,39), tongue=(169,98,72))
 
 def png_chunk(kind, data):
     return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
@@ -50,6 +52,14 @@ def ink_texture():
         shade = np.exp(-((x-.749*side)/.142)**2 - ((z-(jaw_center+.023))/.093)**2)
         inside = np.clip(-jd/.026,0,1)
         paint('warm',jd,.013,strength=(.83*shade*inside)[...,None])
+    # A narrow mouth mark belongs to the same uninterrupted skin atlas.
+    # Morphs open this lens rather than swapping textures or adding a plate.
+    mx = x/.245
+    lip_z = MOUTH_Z + .031*np.minimum((x/.25)**2,1.8)
+    mouth = (np.sqrt(mx*mx + ((z-lip_z)/.024)**2)-1)*.022
+    paint('mouth',mouth,.006)
+    tongue = ((x/.103)**2+((z-(lip_z-.012))/.0075)**2-1)*.008
+    paint('tongue',np.maximum(tongue,mouth+.002),.003)
     for side in (-1,1):
         # Real brow protrusion persists from the side; these masks only color it.
         tilt=math.radians(-8)

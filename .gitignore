@@ -7,3 +7,5 @@ node_modules/
 artifacts/
 *.glb
 !web/models/*.glb
+
+!suwon-expressions.glb

@@ -595,7 +595,8 @@ class Animator:
         return act
 
 
-def export_glb(path, objects, with_animation=True, with_texcoords=False):
+def export_glb(path, objects, with_animation=True, with_texcoords=False,
+               animation_mode="ACTIONS", morph_normals=True):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
         o.select_set(True)
@@ -616,7 +617,8 @@ def export_glb(path, objects, with_animation=True, with_texcoords=False):
     )
     if with_animation:
         kwargs.update(
-            export_animation_mode="ACTIONS",
+            export_animation_mode=animation_mode,
+            export_morph_normal=morph_normals,
             export_bake_animation=False,
             export_anim_single_armature=True,
             export_anim_slide_to_zero=True,
