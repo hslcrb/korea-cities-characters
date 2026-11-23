@@ -3,8 +3,8 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const cities={
-  suwon:{name:'수원 · 수원이',light:0xc4c5a1,dark:0x353c31,base:0xa4b691,ref:'https://www.suwon.go.kr/sw-www/www05/www05-03/www05-03-06/www05-03-06-02.jsp'},
-  goyang:{name:'고양 · 고양고양이',light:0xc2bacd,dark:0x3b3648,base:0xb6a8c8,ref:'https://www.goyang.go.kr/www/www05/www05_3/www05_3_3/www05_3_3_tab2.jsp'},
+  suwon:{name:'수원 · 수원이',camera:[2.8,2.4,8.2],targetY:1.43,light:0xc4c5a1,dark:0x353c31,base:0xa4b691,ref:'https://www.suwon.go.kr/sw-www/www05/www05-03/www05-03-06/www05-03-06-02.jsp'},
+  goyang:{name:'고양 · 고양고양이',camera:[1.2,2.2,7.45],light:0xc2bacd,dark:0x3b3648,base:0xb6a8c8,ref:'https://www.goyang.go.kr/www/www05/www05_3/www05_3_3/www05_3_3_tab2.jsp'},
 };
 // 감정 모션 클립 이름과 화면 문구. GLB 안에 같은 이름의 애니메이션이 있을 때만 버튼이 나타난다.
 const motions=[
@@ -29,7 +29,7 @@ function tick(){
 }
 function wake(){if(!looping&&mixer){looping=true;requestAnimationFrame(tick);}}
 function size(){if(!renderer)return;const {width,height}=canvas.getBoundingClientRect();if(width<1||height<1)return;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();render();}
-function reset(){if(!controls)return;camera.position.set(...defaultCamera);controls.target.set(0,1.25,0);controls.update();render();}
+function reset(){if(!controls)return;camera.position.set(...(cities[current]?.camera??defaultCamera));controls.target.set(0,cities[current]?.targetY??1.25,0);controls.update();render();}
 function bulb(color,intensity,pos){const lamp=new T.DirectionalLight(color,intensity);lamp.position.set(...pos);scene.add(lamp);return lamp;}
 function init(){
  if(renderer)return;
