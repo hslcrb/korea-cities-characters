@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Build the 고양고양이 study model: a seated white cat with flush face
-decals, forehead and back stripes, jelly paw pads, a curled tail with a yellow
+color, forehead and back stripes, jelly paw pads, a curled tail with a yellow
 ribbon, a small rig and five emotion clips. All geometry is authored from
 primitives; no official artwork is traced or embedded.
 
@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -111,10 +112,71 @@ body = L.join(parts, "Goyangi · body")
 L.remesh_union(body, voxel=0.0145, smooth_iterations=2, smooth_factor=0.45, mat=FUR)
 print("body verts", len(body.data.vertices))
 
-# ------------------------------------------------------------------ face decals
-face_parts = []
+# ------------------------------------------------------------------ flush surface paint
+# Rasterize the same authored x/z shapes before the neutral pose transform. Each
+# polygon occupies one half of a front/back atlas, so color does not bleed to
+# the far side of an ear or disappear into the curved muzzle as a decal could.
+def paint_surface(surface, material):
+    n = 1024
+    x = -.83 + (np.arange(n, dtype=np.float32)[None, :] + .5) * 1.66 / n
+    z = -.08 + (np.arange(n, dtype=np.float32)[:, None] + .5) * 2.20 / n
+    atlas = np.empty((n, n * 2, 4), dtype=np.float32)
+    atlas[:] = (254 / 255, 250 / 255, 249 / 255, 1.0)
+    front, rear = atlas[:, :n], atlas[:, n:]
+    def edge(field, falloff):
+        return np.clip(.5 - field / falloff, 0, 1)
+    def tint(area, mask, tone):
+        rgb = np.array([(tone >> shift & 255) / 255 for shift in (16, 8, 0)], dtype=np.float32)
+        alpha = mask[:, :, None]
+        area[:, :, :3] = area[:, :, :3] * (1 - alpha) + rgb * alpha
+    def ellipse(u, v, rx, rz, exponent=2.0):
+        return (np.abs(u / rx)**exponent + np.abs(v / rz)**exponent)**(1 / exponent) - 1
+    for side in (-1, 1):
+        tint(front, edge(ellipse(x - .361 * side, z - 1.405, .105, .109), .020), 0x241B1E)
+        tint(front, edge(ellipse(x - .499 * side, z - 1.254, .091, .040), .036), 0xE6A3CA)
+        u, v = x - .472 * side, z - 1.816
+        t = np.clip((v + .10) / .205, 0, 1)
+        boundary = np.maximum(np.abs(v) - .105, np.abs(u - side * .052 * (t - .36)) - .115 * (1 - .70 * t))
+        tint(front, edge(boundary, .004), 0xE6A3CA)
+        u, v = x - .086 * side, z - 1.755
+        t = (v + .102) / .193
+        width = (.013 + .045 * t) * np.maximum(0, np.minimum(1, np.minimum((1 - t) * 20, t * 8)))
+        boundary = np.maximum(np.maximum(-t, t - 1) * .193, np.abs(u - side * .042 * (t - .5)) - width)
+        tint(front, edge(boundary, .004), 0x241B1E)
+    tint(front, edge(ellipse(x, z - 1.193, .010, .021, 1.35), .18), 0xAA9A9D)
+    t = np.clip(np.abs(x) / .128, 0, 1)
+    crease = np.abs(z - 1.158 - (.026 * t * t - .006 * np.sin(np.pi * t))) - .006 * (1 - t)**.65
+    tint(front, edge(np.maximum(np.abs(x) - .128, crease), .0025), 0xAA9A9D)
+    for k, center in enumerate((.30, .52, .74)):
+        tint(rear, edge(ellipse(x, z - center, .115 - .012 * k, .10, 2.2), .019), 0x241B1E)
+
+    image = bpy.data.images.new("Goyangi · original surface colors", width=2*n, height=n, alpha=False)
+    image.colorspace_settings.name = "sRGB"
+    image.pixels.foreach_set(atlas.ravel())
+    image.update()
+    image.pack()
+    uv = surface.data.uv_layers.new(name="Goyangi · front and back atlas")
+    loops, verts = surface.data.loops, surface.data.vertices
+    for polygon in surface.data.polygons:
+        half = 0 if sum(verts[i].co.y for i in polygon.vertices) / len(polygon.vertices) < -.08 else 1
+        for index in polygon.loop_indices:
+            co = verts[loops[index].vertex_index].co
+            u_coord = max(1 / n, min(1 - 1 / n, (co.x + .83) / 1.66))
+            v_coord = max(1 / n, min(1 - 1 / n, (co.z + .08) / 2.20))
+            uv.data[index].uv = ((u_coord + half) * .5, v_coord)
+    tree = material.node_tree
+    paint = tree.nodes.new("ShaderNodeTexImage")
+    paint.label = "Hand-authored colors on the actual surface"
+    paint.image, paint.extension = image, "EXTEND"
+    coordinates = tree.nodes.new("ShaderNodeUVMap")
+    coordinates.uv_map = uv.name
+    tree.links.new(coordinates.outputs["UV"], paint.inputs["Vector"])
+    tree.links.new(paint.outputs["Color"], tree.nodes["Principled BSDF"].inputs["Base Color"])
 
 
+paint_surface(body, FUR)
+
+# Paw pads remain small raised forms intentionally.
 def sticker(name, x, y, z, rx, rz, mat, offset=0.003, thick=0.014, direction=(0, 1, 0)):
     origin = Vector((x, y * 3.0, z))
     axis = Vector(direction).normalized()
@@ -132,47 +194,6 @@ def sticker(name, x, y, z, rx, rz, mat, offset=0.003, thick=0.014, direction=(0,
         out.append(loc + nor * offset + p)
     return L.mesh_object(name, out, faces, mat, coll)
 
-
-def front_patch(name, x, z, mask, mat, steps=80, offset=.0065):
-    return L.project_patch(name, body, (x,z), mask, mat, coll,
-        right=(1,0,0), up=(0,0,1), normal=(0,1,0), steps_theta=steps,
-        steps_r=10, offset=offset, quiet=True)
-
-for side in (-1, 1):
-    # Stable projected edge: no pearl glint geometry or lobes cutting into the lower pupil.
-    face_parts.append(front_patch(f"Eye {side}", .361 * side, 1.405, L.ellipse_mask(.105, .109), INK))
-    face_parts.append(front_patch(f"Blush {side}", .499 * side, 1.254, L.ellipse_mask(.091, .040), PINK))
-    def ear_mask(u, v, side=side):
-        z = max(0.0, min(1.0, (v + .10) / .205))
-        return -.105 < v < .105 and abs(u - side * .052 * (z - .36)) < .115 * (1 - .70 * z)
-    face_parts.append(front_patch(f"Pink ear interior {side}", .472 * side, 1.816, ear_mask, PINK))
-    def stripe_mask(u, v, side=side):
-        k = (v + .102) / .193
-        return 0 < k < 1 and abs(u - side * .042 * (k - .5)) < (0.013 + .045 * k) * min(1, (1-k) * 20, k*8)
-    face_parts.append(front_patch(f"Crown stripe {side}", .086 * side, 1.755, stripe_mask, INK, 92))
-
-# Broad white muzzle is the mouth shape. Only tiny separation shadows are darkened.
-face_parts.append(front_patch("Muzzle separation", 0, 1.193,
-                              L.ellipse_mask(.010, .021, n=1.35), MOUTH_SHADE, 50))
-def smile_crease(u, v):
-    if abs(u) >= .128:
-        return False
-    t = abs(u) / .128
-    aim = .026 * t * t - .006 * math.sin(math.pi * t)
-    return abs(v - aim) < .006 * (1 - t) ** .65
-face_parts.append(front_patch("Muzzle crease", 0, 1.158, smile_crease, MOUTH_SHADE, 100, .009))
-
-face = L.join(face_parts, "Goyangi · face")
-
-# back stripes follow the spine of the haunches and chest
-back_parts = []
-for k, zc in enumerate((0.30, 0.52, 0.74)):
-    back_parts.append(L.project_patch(
-        f"Back stripe {k}", body, (0.0, zc),
-        mask=lambda u, v, zc=zc: L.ellipse_mask(0.115 - 0.012 * k, 0.10, n=2.2)(u, v - zc + zc) and True,
-        mat=INK, coll=coll,
-        right=(1, 0, 0), up=(0, 0, 1), normal=(0, -1, 0), steps_theta=72, steps_r=8, offset=0.0035))
-back = L.join(back_parts, "Goyangi · back stripes")
 
 # Hind paws tip forward with pink pads; the paired front paws are white.
 pad_parts = []
@@ -214,7 +235,7 @@ def pose_shape(co):
     shoulder = min(1, max(0, (z - .48) / .62))
     return (x * (1.0 - .105 * shoulder), y, z * .55 if z <= 1.02 else z - .459)
 
-for obj in (body, face, back, pads, ribbon):
+for obj in (body, pads, ribbon):
     for v in obj.data.vertices:
         v.co = pose_shape(v.co)
     obj.data.update()
@@ -236,8 +257,6 @@ radii = {name: val * .77 for name, val in radii.items()}
 zones = {key:(x0,x1,y0,y1,pose_shape((0,0,z0))[2],pose_shape((0,0,z1))[2])
          for key,(x0,x1,y0,y1,z0,z1) in zones.items()}
 L.bind_distance(body, arm, radii=radii, zones=zones, smooth_iterations=3, smooth_factor=0.3)
-L.weight_rigid(face, arm, "head")
-L.bind_distance(back, arm, radii=radii, zones=zones, smooth_iterations=3, smooth_factor=0.3)
 L.bind_distance(pads, arm, radii=radii, zones=zones, smooth_iterations=2, smooth_factor=0.25)
 L.weight_rigid(ribbon, arm, "tail.tip")
 
@@ -367,8 +386,8 @@ studio.area("Fill · sky", (3.4, -2.6, 1.6), (0, 0, 1.1), 45, 4.0, (0.82, 0.88, 
 studio.area("Rim · afternoon", (1.6, 3.6, 3.0), (0, 0, 1.3), 70, 3.0, (1.0, 0.92, 0.86))
 scene.camera = bpy.data.objects["Hero CAMERA"]
 
-bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
+bpy.ops.wm.save_as_mainfile(filepath=str(blend_path), compress=True)
 print("saved", blend_path)
 
-L.export_glb(glb_path, [arm, body, face, back, pads, ribbon], with_animation=True)
+L.export_glb(glb_path, [arm, body, pads, ribbon], with_animation=True, with_texcoords=True)
 print("exported", glb_path, glb_path.stat().st_size)
