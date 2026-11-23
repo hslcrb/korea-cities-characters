@@ -7,6 +7,21 @@ import {readFileSync} from 'node:fs';
 import {AnimationMixer, Box3, Vector3} from '../web/node_modules/three/build/three.module.js';
 import {GLTFLoader} from '../web/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
 
+// Node has no browser image decoder. Validate the embedded authored PNG header and
+// supply its size to Three.js so the same loader can exercise the meshes and rig.
+// The actual texture appearance is checked separately in Blender/WebGL.
+globalThis.self = globalThis;
+const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+globalThis.createImageBitmap = async blob => {
+    const bytes = Buffer.from(await blob.arrayBuffer());
+    assert.ok(bytes.length >= 45 && bytes.subarray(0, 8).equals(png));
+    assert.equal(bytes.readUInt32BE(8), 13);
+    assert.equal(bytes.toString('ascii', 12, 16), 'IHDR');
+    const width = bytes.readUInt32BE(16), height = bytes.readUInt32BE(20);
+    assert.ok(width > 0 && width <= 4096 && height > 0 && height <= 4096);
+    return {width, height, close() {}};
+};
+
 const clips = ['Happy', 'Idle', 'Shy', 'Surprised', 'Wave'];
 for (const id of ['suwon', 'goyang']) {
     const bytes = readFileSync(new URL(`../${id}.glb`, import.meta.url));
@@ -24,13 +39,15 @@ for (const id of ['suwon', 'goyang']) {
     const gltf = await new GLTFLoader().parseAsync(
         bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '');
     assert.deepEqual(gltf.animations.map(clip => clip.name).sort(), clips);
-    let skins = 0;
+    let skins = 0, mappedSkins = 0;
     gltf.scene.traverse(object => {
         if (!object.isSkinnedMesh) return;
         skins++;
+        if (object.material.map?.image?.width > 0) mappedSkins++;
         assert.equal(object.skeleton.bones.length, 9);
     });
     assert.ok(skins > 0);
+    if (json.images?.length) assert.ok(mappedSkins > 0, `${id}: embedded map not loaded on a skinned mesh`);
     const mixer = new AnimationMixer(gltf.scene);
     for (const clip of gltf.animations) {
         const action = mixer.clipAction(clip).reset().play();

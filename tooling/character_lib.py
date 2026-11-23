@@ -595,7 +595,7 @@ class Animator:
         return act
 
 
-def export_glb(path, objects, with_animation=True):
+def export_glb(path, objects, with_animation=True, with_texcoords=False):
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
         o.select_set(True)
@@ -608,7 +608,7 @@ def export_glb(path, objects, with_animation=True):
         export_yup=True,
         export_cameras=False,
         export_lights=False,
-        export_texcoords=False,
+        export_texcoords=with_texcoords,
         export_normals=True,
         export_materials="EXPORT",
         export_animations=with_animation,

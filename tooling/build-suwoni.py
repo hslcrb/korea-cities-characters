@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Build the 수원이 study model: one blended body, flush face decals, a small
+"""Build the 수원이 study model: one blended body, authored surface paint, a small
 rig and five emotion clips. Everything is authored from primitives; no official
 artwork is traced or embedded.
 
@@ -15,6 +15,7 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import character_lib as L  # noqa: E402
 import studio  # noqa: E402
+from suwoni_surface import apply_surface  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 blend_path = Path(argv[0] if argv else "suwoni-private-study.blend").resolve()
@@ -43,7 +44,7 @@ MOUTH = matte("06 · Coral · BS05", 0xE69476)
 WHITE = matte("07 · Eggshell eyes", 0xFFFCF4)
 
 HEAD_C = Vector((0.0, 0.015, 1.81))
-HEAD_R = Vector((0.951, 0.705, 0.529))
+HEAD_R = Vector((0.908, 0.690, 0.538))
 SHOULDER = Vector((0.277, -0.02, 1.172))
 WRIST = Vector((0.553, -0.077, 0.812))
 parts = []
@@ -97,69 +98,7 @@ body = L.join(parts, "Suwoni · body")
 L.remesh_union(body, voxel=0.0138, smooth_iterations=4, smooth_factor=0.50, mat=SKIN)
 print("body verts", len(body.data.vertices))
 
-# ------------------------------------------------------------------ face decals
-face_parts = []
-
-# The chin is a continuous broad cream band. A thin green edge restores the
-# illustrated definition without placing a heavy stroke around the whole mesh.
-def cream_band(u, v):
-    t = min(abs(u / 0.749), 1.0)
-    return L.ellipse_mask(0.749, 0.238, n=2.9)(u,v) and v < 0.129 + 0.086 * t ** 2
-
-def dark_band(u, v):
-    return cream_band(u / 1.018, v / 1.048)
-
-def smile(u, v):
-    t = min(abs(u / 0.494), 1.0)
-    if t >= 1:
-        return False
-    # Raised crescent corners, smooth upper edge and deep, broader central smile.
-    top = 0.064 + 0.055*t**2
-    lower = -0.119 * math.sqrt(1-t*t) + 0.115*t**2
-    return lower < v < top
-
-def decal(name, xy, mask, material, lift, steps_theta=104, steps_r=15):
-    p = L.project_patch(name, body, xy, mask, material, coll, right=(1,0,0), up=(0,0,1),
-                        normal=(0,1,0), steps_theta=steps_theta, steps_r=steps_r, offset=lift)
-    if p is None:
-        raise RuntimeError("decal failed: " + name)
-    return p
-
-face_parts += [
-    decal("Jaw · illustrated green definition", (0.0, 1.578), dark_band, DEEP, .0035),
-    decal("Jaw · broad cream color field", (0.0, 1.583), cream_band, CREAM, .007),
-    decal("Smile · upper crescent cut", (0.0, 1.656), smile, INK, .012),
-    decal("Lip · soft coral tongue", (0.0, 1.582),
-          lambda u,v:L.ellipse_mask(.221,.071,n=2.0)(u,v)
-          and smile(u,v-0.074), MOUTH, .016),
-]
-
-def oval(name, x, z, rx, rz, mat, lift, tilt=0, n=2.0):
-    e = L.ellipse_mask(rx, rz, n=n)
-    c, sn = math.cos(tilt), math.sin(tilt)
-    return decal(name, (x,z), lambda u,v:e(c*u+sn*v,-sn*u+c*v), mat, lift, 94, 16)
-
-for side in (-1, 1):
-    tag = "L" if side > 0 else "R"
-    tilt = math.radians(-9 * side)
-    # Eyes are color areas on the soft face volume, never glossy spherical buttons.
-    face_parts.append(oval(f"Outer eye {tag}", .483*side, 2.000, .295, .302, DEEP, .0042, tilt, 2.20))
-    face_parts.append(oval(f"Sclera {tag}", .483*side, 2.004, .278, .285, WHITE, .008, tilt, 2.20))
-    face_parts.append(oval(f"Large oval dark eye {tag}", .473*side, 2.006, .219, .237, INK, .015, tilt, 2.15))
-    face_parts.append(oval(f"Eye glint {tag}", .473*side-.055, 2.088,
-                          .043,.048,WHITE,.019,math.radians(-19),2.0))
-    face_parts.append(oval(f"Peach cheek {tag}", .626*side, 1.677,
-                          .095,.089,BLUSH,.0125,math.radians(12*side),2.0))
-    face_parts.append(oval(f"Nostril {tag}",.066*side,1.805,.011,.018,INK,.0095,math.radians(-12*side)))
-
-face = L.join(face_parts, "Suwoni · face")
-
-# belly patch: separate object so it follows the torso, not the head
-belly = L.project_patch(
-    "Belly · cream", body, (0.0, 0.857),
-    mask=L.ellipse_mask(0.228, 0.255, n=2.22),
-    mat=CREAM, coll=coll,
-    right=(1, 0, 0), up=(0, 0, 1), normal=(0, 1, 0), steps_theta=110, steps_r=14, offset=0.0045)
+apply_surface(body, SKIN)
 
 # ------------------------------------------------------------------ rig
 bones = [
@@ -183,16 +122,6 @@ L.bind_distance(body, arm, radii={"head": 0.45, "spine": 0.40, "hips": 0.34, "ar
                        "hand.L": (0.0, 0.9, -0.6, 0.3, 0.4, 1.05), "hand.R": (-0.9, 0.0, -0.6, 0.3, 0.4, 1.05),
                        "leg.L": (0.0, 0.45, -0.5, 0.4, 0.0, 0.56), "leg.R": (-0.45, 0.0, -0.5, 0.4, 0.0, 0.56)},
                 smooth_iterations=3, smooth_factor=0.3)
-L.weight_rigid(face, arm, "head")
-L.bind_distance(belly, arm, radii={"head": 0.45, "spine": 0.40, "hips": 0.34, "arm.L": 0.31, "arm.R": 0.31,
-                                  "hand.L": 0.17, "hand.R": 0.17, "leg.L": 0.26, "leg.R": 0.26},
-                zones={"head": (-0.9, 0.9, -0.9, 0.9, 1.45, 3.0), "spine": (-0.45, 0.45, -0.5, 0.5, 0.92, 1.45),
-                       "hips": (-0.5, 0.5, -0.5, 0.5, 0.35, 0.92),
-                       "arm.L": (0.0, 0.85, -0.55, 0.35, 0.5, 1.38), "arm.R": (-0.85, 0.0, -0.55, 0.35, 0.5, 1.38),
-                       "hand.L": (0.0, 0.9, -0.6, 0.3, 0.4, 1.05), "hand.R": (-0.9, 0.0, -0.6, 0.3, 0.4, 1.05),
-                       "leg.L": (0.0, 0.45, -0.5, 0.4, 0.0, 0.56), "leg.R": (-0.45, 0.0, -0.5, 0.4, 0.0, 0.56)},
-                smooth_iterations=3, smooth_factor=0.3)
-
 # ------------------------------------------------------------------ animations
 anim = L.Animator(arm, scene)
 
@@ -331,8 +260,8 @@ studio.area("Fill · sky", (3.4, -2.6, 1.8), (0, 0, 1.4), 45, 4.0, (0.82, 0.88, 
 studio.area("Rim · afternoon", (1.6, 3.6, 3.2), (0, 0, 1.7), 70, 3.0, (1.0, 0.92, 0.86))
 scene.camera = bpy.data.objects["Hero CAMERA"]
 
-bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
+bpy.ops.wm.save_as_mainfile(filepath=str(blend_path), compress=True)
 print("saved", blend_path)
 
-L.export_glb(glb_path, [arm, body, face, belly], with_animation=True)
+L.export_glb(glb_path, [arm, body], with_animation=True, with_texcoords=True)
 print("exported", glb_path, glb_path.stat().st_size)
