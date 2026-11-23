@@ -101,12 +101,23 @@ def apply_surface(obj, mat, head_center, head_roll):
                     magnify=1+1.38*depth**1.50*fade
                     x=sign*max(.005,.553+(abs(x)-.553)*magnify)
                     z=2.035+(z-2.035)*magnify
-                else:
-                    # Fade the jaw edge through its lower boundary before the
-                    # rear chart, keeping a continuous yellow rim in profile.
-                    z -= max(0, min(1, (co.y+.32)/.19))**2*.065
-                    if abs(x) > .67:
-                        x += math.copysign(max(0,co.y+.25)*.69,x)
+                original_z = head_center.z + loc.z
+                # Resolve the jaw colour before the polygon-based rear chart
+                # begins. Otherwise a still-yellow texel ends at a zigzag row
+                # of faces. This warp is continuous in surface coordinates.
+                depth = max(0., min(1., (co.y + .38) / .245))
+                depth = depth * depth * (3 - 2 * depth)
+                influence = max(0., min(1., (1.91 - original_z) / .13))
+                influence = influence * influence * (3 - 2 * influence)
+                f = depth * influence
+                dz = original_z - (1.713 + .027 * min(abs(loc.x) / .90, 1.) ** 3)
+                x += loc.x * .46 * f
+                underside = max(0., min(1., (1.74 - original_z) / .12))
+                if f > 0:
+                    # Stop in the empty atlas band, before reaching belly ink.
+                    z = max(1.40, z + (min(0., dz) * 1.35 - .22 * underside) * f)
+            if not front:
+                z = co.z  # Same underlying skin gradient at the neck and shoulder.
             u=U0+(U1-U0)*(x-X0)/(X1-X0) if front else 1-12/N
             v=(z-Z0)/(Z1-Z0)
             uv[i].uv=(max(0,min(1,u)),max(0,min(1,v)))
