@@ -1,15 +1,17 @@
 # 수원이 Blender 기본형 복원과 데이터 보존 기록
 
+> 이 문서는 **일시 정지 당시 복원 스냅샷**이다. 이어진 표정 작업과 현재 장면은 [표정 개발기](20261123-suwoni-face.ko.md)에서 확인한다.
+
 ## 요청을 다시 해석한 부분
 
-양팔을 내리고 서는 것과 표정 변화는 **새로 추가하는 응용형**이었다. 손을 든 2016 수원이 기본형을 교체하라는 뜻이 아니었다. 그래서 표정 연구를 멈춘 상태에서 먼저 별도 브랜치에 저장했고, 이번 `main` 변경은 요청받은 Blender 작업 파일의 복원과 데이터 통합에 한정했다. 기존 웹 코드나 판매가 아닌 게시용 GLB, 고양고양이에는 손대지 않았다.
+양팔을 내리고 서는 것과 표정 변화는 **새로 추가하는 응용형**이었다. 손을 든 2016 수원이 기본형을 교체하라는 뜻이 아니었다. 그래서 표정 연구를 멈춘 상태에서 먼저 별도 브랜치에 저장했고, 이번 `main` 변경은 요청받은 Blender 작업 파일의 복원과 데이터 통합에 한정했다. 기존 웹 코드와 게시용 GLB, 고양고양이에는 손대지 않았다.
 
 ## 복원할 버전을 고른 근거
 
 사용자가 보여 준 이미지는 턱 사선, 얼굴 정면, 손가락, 뒤쪽 목의 4행 × 이전·수정·점토 3열 확대판이다. 이를 GitHub에 이미 보관된 [수원이 확대 비교판](https://github.com/hslcrb/korea-cities-characters/blob/cded5a9a2b7e6425617fa535ccefe749fcc4ed2f/docs/renders/suwoni-macro-audit.jpg)과 RGB 픽셀 단위로 비교해 동일함을 확인했다. 첨부 원본은 공개 저장소에 복사하지 않았다. 가운데 **CURRENT** 컷이 담긴 [`cded5a9`](https://github.com/hslcrb/korea-cities-characters/commit/cded5a9a2b7e6425617fa535ccefe749fcc4ed2f)에서 Blender 원본을 꺼냈다.
 
 - [복원한 원본 `.blend`](../archive/suwoni-2016-base-cded5a9.blend): Git에 있던 바이트 그대로. SHA-256 `c74c35517d4f2b05b27f09e5a6d9badfdc376e281c892a4a845c2225c2a79e6e`.
-- [세 장면을 담은 통합 `.blend`](../suwoni-private-study.blend): 10,638,729 B, SHA-256 `386ca51ac5f1d20ea945687c3638695644a0884d4bf94f3be0153728d96dcca8`.
+- [당시 세 장면을 담은 통합 `.blend`](https://github.com/hslcrb/korea-cities-characters/blob/0b92954cbea9c8216e05ff89148ebe9095b64682/suwoni-private-study.blend): 10,638,729 B, SHA-256 `386ca51ac5f1d20ea945687c3638695644a0884d4bf94f3be0153728d96dcca8`.
 - [표정 작업 중단 체크포인트](https://github.com/hslcrb/korea-cities-characters/tree/archive/suwoni-facial-wip-20261123): `122fbf5`에 원래 프로젝트, 대응 GLB, 코드, 검증, 8컷 스틸을 저장했다. 표정 연구는 이 브랜치로 재개할 수 있으며 운영 버전으로 승격하지 않았다.
 
 ## 한 파일에 넣되 데이터를 덮어쓰지 않은 방법
