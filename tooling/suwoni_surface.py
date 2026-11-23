@@ -27,9 +27,10 @@ def ink_texture():
     low=np.asarray(PALETTE['jade'])+(np.asarray(PALETTE['skin'])-np.asarray(PALETTE['jade']))*body_level*.64
     rgba[:] = low*(1-level)+np.asarray(PALETTE['lime'])*level
 
-    def paint(key, distance, feather=.0033):
+    def paint(key, distance, feather=.0033, strength=1.):
         # One to two texels of analytic anti-aliasing preserves clean curves.
         alpha = np.clip(.5 - distance / feather, 0, 1)[..., None]
+        alpha *= strength
         rgba[:] = rgba * (1-alpha) + np.asarray(PALETTE[key]) * alpha
 
     def oval(cx, cz, rx, rz, tilt=0, exp=2):
@@ -43,8 +44,12 @@ def ink_texture():
     jaw_center = 1.915 - .202 + .027*taper**3
     jd=((np.abs(x/.875)**3 + np.abs((z-jaw_center)/.176)**2.7)**(1/2.7)-1)*.18
     # Broad bean-shaped lower jaw: warm sides, soft lemon center.
-    paint('warm',jd)
-    paint('cream',np.maximum(jd+.003, oval(0,1.71,.871,.222,exp=2.50)))
+    paint('cream',jd,.014)
+    # A warm blush lives inside the jaw, rather than a second hard-edged disc.
+    for side in (-1,1):
+        shade = np.exp(-((x-.749*side)/.142)**2 - ((z-(jaw_center+.023))/.093)**2)
+        inside = np.clip(-jd/.026,0,1)
+        paint('warm',jd,.013,strength=(.83*shade*inside)[...,None])
     for side in (-1,1):
         # Real brow protrusion persists from the side; these masks only color it.
         tilt=math.radians(-8)
@@ -57,8 +62,7 @@ def ink_texture():
         paint('highlight',oval(px-.042,pz+.088,.035,.045,tilt))
         paint('highlight',oval(px+.066,pz-.068,.009,.012,tilt))
         paint('jade',oval(.050*side,1.971,.013,.020,math.radians(-12*side)))
-        paint('warm',np.maximum(oval(.719*side,1.72,.101,.085),jd))
-    paint('cream',oval(.012,1.059,.212,.243,math.radians(-24),2.15))
+    paint('cream',oval(.012,1.059,.212,.243,math.radians(-24),2.15),.032)
     rgb = np.round(rgba).astype(np.uint8)
     data = zlib.compress(b''.join(b'\0'+row.tobytes() for row in rgb), 8)
     payload = b'\x89PNG\r\n\x1a\n'+png_chunk(b'IHDR',struct.pack('>2I5B',N,N,8,2,0,0,0))+png_chunk(b'IDAT',data)+png_chunk(b'IEND',b'')
