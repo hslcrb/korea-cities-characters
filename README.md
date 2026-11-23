@@ -70,12 +70,16 @@ docs/                        캐릭터별 제작기와 뷰어 문서, 개발기
 
 `private-output/`은 검수용 렌더와 라이브 스크린샷을 두는 로컬 폴더이며 저장소에 포함하지 않습니다.
 
+## 수원이 Blender 아카이브
+
+[통합 Blender 파일](suwoni-private-study.blend)을 열면 **손을 든 2016 기본형**이 먼저 열린다. 양팔을 내린 전신 동작과 표정 연구는 별도 장면이다. [기본형 그대로의 원본](archive/suwoni-2016-base-cded5a9.blend)과 [복원 개발기](docs/20261123-suwoni-restore.ko.md)도 보관했다. 이 복원은 Blender 파일에만 적용되며 웹 뷰어의 배포 파일을 교체하지 않는다.
+
 ## 모델 다시 만들기
 
 Blender 4.3.2 기준입니다. 네트워크 연결이나 추가 애드온 없이 실행합니다.
 
 ```sh
-blender -b --python tooling/build-suwoni.py -- suwoni-private-study.blend suwon.glb
+blender -b --python tooling/build-suwoni.py -- /tmp/suwoni-generated.blend /tmp/suwon.glb
 blender -b --python tooling/build-goyangi.py -- goyang-goyangi-private-study.blend goyang.glb
 ```
 
