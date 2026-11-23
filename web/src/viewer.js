@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three';
+import { createMotionClock } from './motion-clock.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 const cities={
@@ -18,16 +19,16 @@ const by=id=>document.getElementById(id);
 const canvas=by('viewport'), resetButton=by('reset'), state=by('state'), motionsBar=by('motions');
 const dark=matchMedia('(prefers-color-scheme: dark)');
 let renderer,scene,camera,controls,plate,floor,subject,observer,current,epoch=0,queued=false;
-let mixer=null,activeAction=null,motionButtons=[],looping=false;
+let mixer=null,activeAction=null,motionButtons=[];
 const defaultCamera=[4.1,2.65,6.3];
 function render(){if(!renderer||canvas.hidden||by('studio').hidden||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(renderer&&!canvas.hidden&&!by('studio').hidden)renderer.render(scene,camera);});}
-function tick(){
- if(!renderer||canvas.hidden||by('studio').hidden||!mixer){looping=false;return;}
- requestAnimationFrame(tick);
- mixer.update(1/60);
+const motionClock=createMotionClock(requestAnimationFrame,cancelAnimationFrame,delta=>{
+ if(!renderer||canvas.hidden||by('studio').hidden||!mixer)return false;
+ mixer.update(delta);
  renderer.render(scene,camera);
-}
-function wake(){if(!looping&&mixer){looping=true;requestAnimationFrame(tick);}}
+ return true;
+});
+function wake(){if(mixer)motionClock.wake();}
 function size(){if(!renderer)return;const {width,height}=canvas.getBoundingClientRect();if(width<1||height<1)return;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();render();}
 function reset(){if(!controls)return;camera.position.set(...(cities[current]?.camera??defaultCamera));controls.target.set(0,cities[current]?.targetY??1.25,0);controls.update();render();}
 function bulb(color,intensity,pos){const lamp=new T.DirectionalLight(color,intensity);lamp.position.set(...pos);scene.add(lamp);return lamp;}
@@ -54,7 +55,7 @@ function palette(){
 function dispose(o){o.traverse(x=>{x.geometry?.dispose();if(x.material){for(const m of [x.material].flat()){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}}});}
 function clear(){
  if(mixer){mixer.stopAllAction();mixer=null;}
- activeAction=null;looping=false;setMotionButtons([]);
+ activeAction=null;motionClock.stop();setMotionButtons([]);
  if(subject){scene.remove(subject);dispose(subject);subject=null;}
 }
 function present(o,animations){

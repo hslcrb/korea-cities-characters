@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import test from 'node:test';
+import {createMotionClock} from '../src/motion-clock.js';
 
 const code = readFileSync(new URL('../src/viewer.js', import.meta.url), 'utf8')
     .replace(/^import .*\n/gm, '').replace('export function validateGlb', 'function validateGlb');
@@ -19,6 +20,7 @@ test('WebGL unavailable: a city can open, but its canvas and controls stay hidde
         return elements.get(id);
     }
     vm.runInNewContext(code, {
+        createMotionClock, requestAnimationFrame() {throw Error('must not animate');}, cancelAnimationFrame() {},
         T: {WebGLRenderer: class {constructor() {throw Error('no WebGL2');}}},
         document: {getElementById: element},
         matchMedia: () => ({matches: false, addEventListener() {}}),
