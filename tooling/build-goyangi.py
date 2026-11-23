@@ -149,6 +149,13 @@ def paint_surface(surface, material):
         thickness = width * np.maximum(0,1-progress**2)**.82
         band = np.maximum(np.abs(z-arc)-thickness, (turn-1)*.15)
         tint(rear,edge(band,.005),0x26202A)
+    # Separate chart island for the underside of both hind paws. Keep it
+    # outside the rear coat stripes so pink never appears on the ankles.
+    pad_x = .12 * (theta / (2*np.pi) - .381) / .089
+    pad_y = (z - .122) / .63
+    tint(rear,edge(ellipse(pad_x,pad_y-.006,.039,.037),.12),0xEAB6C5)
+    for toe in (-1,0,1):
+        tint(rear,edge(ellipse(pad_x-toe*.032,pad_y+.047,.011,.013),.16),0xEAB6C5)
     image = bpy.data.images.new("Goyangi · original surface colors", width=2*n, height=n, alpha=False)
     image.colorspace_settings.name = "sRGB"
     image.pixels.foreach_set(atlas.ravel())
@@ -169,11 +176,20 @@ def paint_surface(surface, material):
         trunk = (.415 < c.z < 1.00 and c.y > .025 and polygon.normal.y > -.02
                  and abs(c.x) <= body_width + .018
                  and (c.x < .25 or c.y < .34))
+        sole = (center.z < .075 and center.y < -.015 and
+                .034 < abs(center.x) < .265 and polygon.normal.z < -.43)
+        if sole:
+            foot_side = math.copysign(1, center.x)
         for index in polygon.loop_indices:
             co = verts[loops[index].vertex_index].co
             h = half
             u = (co.x + 1.16) / 2.32
-            if trunk:
+            v = (co.z + .05) / 2.79
+            if sole:
+                h = 1
+                u = .881 + (co.x*foot_side-.145)*(.089/.12)
+                v = (.172 + (co.y+.088)*.63) / 2.79
+            elif trunk:
                 h = 1
                 theta_co = math.atan2(co.x, (co.y-.018)*1.22)
                 u = (theta_co+math.pi)/(2*math.pi)
@@ -181,7 +197,7 @@ def paint_surface(surface, material):
                 # The cylindrical band island is used only by the torso.
                 u = .014
             u_coord = max(1 / n, min(1 - 1 / n, u))
-            v_coord = max(1 / n, min(1 - 1 / n, (co.z + .05) / 2.79))
+            v_coord = max(1 / n, min(1 - 1 / n, v))
             uv.data[index].uv = ((u_coord + h) * .5, v_coord)
     tree = material.node_tree
     paint = tree.nodes.new("ShaderNodeTexImage")
@@ -195,17 +211,27 @@ def paint_surface(surface, material):
 
 paint_surface(body, FUR)
 
-# The flattened knot and tapered folded loops sit directly on the side-tail tip.
+# Tail runs through the band. Tapered closed folds meet at the cloth knot,
+# rather than reading as four separate teardrops floating near the tip.
 ribbon_parts = []
-knot_c = Vector((.842,.205,.753))
-ribbon_parts.append(L.ellipsoid("Ribbon knot", knot_c, (.069,.049,.059), RIBBON, coll, 28, 16))
+knot_c = Vector((.855,.223,.738))
+ribbon_parts.append(L.ellipsoid("Ribbon knot", knot_c, (.073,.060,.047), RIBBON, coll, 28, 16))
+ribbon_parts.append(L.ellipsoid("Wrapped ribbon band", (.861,.225,.695),
+                                (.063,.067,.069), RIBBON, coll, 32, 18))
 for side in (-1,1):
-    r = Matrix.Rotation(math.radians(25*side),3,"Y")
-    ribbon_parts.append(L.ellipsoid(f"Folded loop {side}", knot_c+Vector((.068*side,-.009,.080)),
-        (.059,.044,.088), RIBBON, coll, 36, 20, rot=r))
-    ribbon_parts.append(L.ellipsoid(f"Short ribbon end {side}", knot_c+Vector((.039*side,-.012,-.071)),
-        (.035,.035,.077), RIBBON, coll, 28, 14, rot=r.inverted()))
+    r = Matrix.Rotation(math.radians(39*side),3,"Y")
+    loop_c = knot_c + Vector((.085*side,-.007,.057))
+    def fold(q):
+        v = r.inverted() @ (q - loop_c)
+        v.x *= .72 + .36 * (v.z/.096 + 1)
+        return loop_c + r @ v
+    ribbon_parts.append(L.ellipsoid(f"Folded loop {side}", loop_c,
+        (.057,.035,.096), RIBBON, coll, 36, 20, rot=r, deform=fold))
+    ribbon_parts.append(L.ellipsoid(f"Short ribbon end {side}", knot_c+Vector((.040*side,-.017,-.058)),
+        (.026,.024,.071), RIBBON, coll, 28, 14, rot=r.inverted()))
 ribbon=L.join(ribbon_parts,"Goyangi · golden bow")
+L.remesh_union(ribbon, voxel=.0045, smooth_iterations=2, smooth_factor=.41, mat=RIBBON)
+L.decimate(ribbon,.58)
 
 bones=[
  ("hips",(0,0,.30),(0,0,.54),None),
