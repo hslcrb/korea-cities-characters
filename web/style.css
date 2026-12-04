@@ -22,3 +22,10 @@ canvas{width:100%;height:clamp(360px,67vh,720px);height:clamp(360px,67svh,720px)
 #suwon-modes a{font-size:13px;padding:8px 14px;border:1px solid var(--line);background:var(--tile);border-radius:999px}
 #suwon-modes a:hover{border-color:var(--accent)}
 #suwon-modes a[aria-current="page"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+
+#project-history{margin-top:32px;padding:18px;border:1px solid var(--line);border-radius:19px;background:var(--tile);overflow-wrap:anywhere}
+#project-history summary{cursor:pointer;font-weight:700;color:var(--fg)}
+#project-history h2{font-size:20px;margin:24px 0 8px}
+#project-history p{max-width:75ch;line-height:1.65}
+#project-history a{text-decoration:underline;text-underline-offset:3px;color:var(--accent)}
+#project-history ul{padding-inline-start:24px}
