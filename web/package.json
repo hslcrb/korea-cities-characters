@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "npm run build:history && esbuild src/viewer.js --bundle --minify --format=esm --outfile=app.js",
-    "build:history": "node history/generate.mjs",
+    "build:history": "node history/generate.mjs && esbuild history/history.generated.tsx --jsx-factory=h --format=esm --platform=node --outfile=history/history.generated.mjs && node history/render.mjs",
     "test:history": "node --test history/generate.test.mjs"
   },
   "dependencies": {
