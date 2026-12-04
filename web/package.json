@@ -4,8 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/viewer.js --bundle --minify --format=esm --outfile=app.js"
+    "build": "npm run build:history && esbuild src/viewer.js --bundle --minify --format=esm --outfile=app.js",
+    "build:history": "node history/generate.mjs",
+    "test:history": "node --test history/generate.test.mjs"
   },
-  "dependencies": {"three":"0.185.0"},
-  "devDependencies": {"esbuild":"0.28.2"}
+  "dependencies": {
+    "three": "0.185.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }
