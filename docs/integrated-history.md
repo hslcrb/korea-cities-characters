@@ -1,7 +1,7 @@
-# Korea Cities Characters — integrated development history
+# Korea Cities Characters · integrated development history
 
 Source: https://github.com/hslcrb/korea-cities-characters/tree/442757bbae1f4bce49f3842f0abe25eb8a62b3c1
-Status: PARTIAL — code and history metadata review, not a new render or licensing certification.
+Status: PARTIAL · code and history metadata review, not a new render or licensing certification.
 
 ## ko
 도시 마스코트를 3D로 관찰하는 비공식 팬 프로젝트다. 초기 독립 Blender 스튜디오와 프리미티브 예제에서 도시별 정적 웹 뷰어로 확장했다. 게시 철회와 복구 이력이 있으며, 현재 문서는 공식 자산 배포처가 아니라고 명시한다. [E1] [E10] [E11]
