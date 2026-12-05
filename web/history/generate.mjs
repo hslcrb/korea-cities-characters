@@ -34,7 +34,7 @@ export function generate(source) {
     'function renderChild(c:Child):string {return Array.isArray(c)?c.map(renderChild).join(""):c===null?"":typeof c==="object"?c.html:escape(c);}\n'+
     'function h(tag:string,attrs:Record<string,string>|null,...children:Child[]){const a=Object.entries(attrs??{}).map(([k,v])=>" "+k+"=\\""+escape(v)+"\\"").join("");return {html:"<"+tag+a+">"+children.map(renderChild).join("")+"</"+tag+">"};}\n'+
     'const titles:Record<string,string> = {ko:"한국어",en:"English",ja:"日本語"};\n'+
-    'export default function History(){return <div class="history-body">{sections.map(({lang,lines})=><section lang={lang}><h2>{titles[lang]}</h2>{lines.map(line=><p>{line}</p>)}</section>)}<section lang="en"><h2>Evidence</h2><ul>{evidence.map(({id,url})=><li><a href={url}>{id} — {url.split("/").slice(-1)[0]}</a></li>)}</ul></section></div>}\n';
+    'export default function History(){return <div class="history-body">{sections.map(({lang,lines})=><section lang={lang}><h2>{titles[lang]}</h2>{lines.map(line=><p>{line}</p>)}</section>)}<section lang="en"><h2>Evidence</h2><ul>{evidence.map(({id,url})=><li><a href={url}>{id} · {url.split("/").slice(-1)[0]}</a></li>)}</ul></section></div>}\n';
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const input=new URL('../../docs/integrated-history.md',import.meta.url);
