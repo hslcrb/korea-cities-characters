@@ -9,3 +9,6 @@ artifacts/
 !web/models/*.glb
 
 !suwon-expressions.glb
+
+/web/history/history.generated.*
+/web/index.html.history.tmp

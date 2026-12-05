@@ -1,0 +1,10 @@
+import { readFileSync, writeFileSync, renameSync } from 'node:fs';
+import History from './history.generated.mjs';
+const page=new URL('../index.html',import.meta.url);
+const temp=new URL('../index.html.history.tmp',import.meta.url);
+const input=readFileSync(page,'utf8');
+const start='<!-- history:start -->', end='<!-- history:end -->';
+const a=input.indexOf(start), b=input.indexOf(end);
+if(a<0||b<a||input.lastIndexOf(start)!==a||input.lastIndexOf(end)!==b) throw Error('invalid history markers');
+const html=input.slice(0,a+start.length)+'\n'+History().html+'\n'+input.slice(b);
+writeFileSync(temp,html);renameSync(temp,page);

@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {generate} from './generate.mjs';
+const source=readFileSync(new URL('../../docs/integrated-history.md',import.meta.url),'utf8');
+test('deterministic trilingual generation',()=>{const a=generate(source);assert.equal(a,generate(source));for(const l of ['ko','en','ja'])assert.ok(a.includes('"lang":"'+l+'"'));});
+test('source edit propagates',()=>assert.notEqual(generate(source),generate(source.replace('비공식 팬 프로젝트다','비공식 팬 연구다'))));
+test('missing language fails',()=>assert.throws(()=>generate(source.replace('## ja','## jp'))));
+test('unsafe raw HTML fails',()=>assert.throws(()=>generate(source.replace('## ko','## ko\n<script>'))));
+test('missing evidence fails',()=>assert.throws(()=>generate(source.replace('[E4]',''))));
