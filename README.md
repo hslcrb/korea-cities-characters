@@ -7,6 +7,7 @@
 - 고양고양이: [자료와 제작기](docs/goyang-goyangi-study.ko.md)
 - 정적 뷰어와 배포: [docs/static-viewer.ko.md](docs/static-viewer.ko.md)
 - 전체 개발기: [docs/DEVLOG.md](docs/DEVLOG.md) · [보낸 렌더의 시간순 기록](docs/DEVLOG.md#2026-11-23--채팅으로-공유한-렌더-보관)
+- [한국어·English·日本語 통합 개발기](docs/integrated-history.md): 구현 근거와 과거 검증 기록, 추가 확인이 필요한 범위
 - 형상 검수: [ZIP 기준 재작업](docs/20261123-archive-model-review.ko.md) · [2차 디테일 검수](docs/20261123-detail-pass.ko.md) · [3차 확대 렌더·UV 개발기](docs/20261123-macro-inspection.ko.md) · [수원이 렌더](docs/renders/suwoni-turnaround.jpg) · [고양고양이 렌더](docs/renders/goyangi-turnaround.jpg)
 
 ## 무엇을 볼 수 있나
@@ -107,7 +108,7 @@ npm install
 npm run build
 ```
 
-esbuild가 `web/src/viewer.js`를 `web/app.js`로 묶습니다. 결과물은 `index.html`, `style.css`, `app.js`, `models/`이고, 이 네 가지를 그대로 정적 호스팅하면 됩니다. 빌드 스크립트는 `esbuild src/viewer.js --bundle --minify --format=esm --outfile=app.js`입니다.
+`npm run build`는 먼저 `build:history`로 통합 개발기를 생성해 `web/index.html`의 이력 영역에 넣고, esbuild로 `web/src/viewer.js`를 `web/app.js`로 묶습니다. 결과물은 `index.html`, `style.css`, `app.js`, `models/`이며 이 네 가지를 정적 호스팅합니다. 문서 원문은 `docs/integrated-history.md`이고, `web/history/history.generated.*` 생성물을 직접 편집하지 않습니다.
 
 배포에서는 잠금 파일의 의존성으로 현재 소스에서 번들을 다시 만듭니다.
 
@@ -124,7 +125,7 @@ Cloudflare Pages 프로젝트 `krcitychars`가 이 저장소의 `main` 브랜치
 | 출력 디렉터리 | `web/dist` |
 | 사용자 도메인 | `krcitychars.rhee.life`, DNS `CNAME`이 `krcitychars.pages.dev`를 가리킴 |
 
-`main`에 푸시하면 새 배포가 만들어집니다. 저장소 루트의 `README.md`와 `docs/`는 빌드 출력에 들어가지 않으므로 문서 변경이 사이트 동작에 영향을 주지 않습니다. `index.html`의 스크립트 주소에는 캐시 갱신용 `?v=8`가 붙어 있습니다.
+`main`에 푸시하면 새 배포가 만들어집니다. 저장소 루트의 `README.md`는 빌드 출력에 포함되지 않습니다. 통합 개발기 원문은 빌드 때 `index.html`의 이력 영역에 반영되므로, 이 문서를 바꾸면 생성된 본문도 함께 확인해야 합니다. `index.html`의 스크립트 주소에는 캐시 갱신용 `?v=8`가 붙어 있습니다.
 
 ## 검증
 
